@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: backend
+
+  config:
+    import: "optional:file:./backend/.env[.properties],optional:file:./.env[.properties]"
+
+  datasource:
+    url: ${POSTGRES_URL:${url}}
+    username: ${username:}
+    password: ${password:}
+
+  liquibase:
+    enabled: false
+
+  jpa:
+    hibernate:
+      ddl-auto: update

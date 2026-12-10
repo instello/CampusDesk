@@ -1,5 +1,7 @@
 package in.campus.desk.backend.user;
 
+import in.campus.desk.backend.common.exceptions.ApiProblemException;
+import in.campus.desk.backend.common.responses.ProblemCode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,7 @@ public class UserController {
     @GetMapping("/me")
     @Operation(operationId = "get", description = "Get current logged user's information.")
     public ResponseEntity<String> get(){
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        throw new ApiProblemException(
+                HttpStatus.NOT_IMPLEMENTED, ProblemCode.NOT_IMPLEMENTED, "Method not implemented yet");
     }
 }

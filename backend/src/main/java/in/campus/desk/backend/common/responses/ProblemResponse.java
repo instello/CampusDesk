@@ -16,6 +16,6 @@ public record ProblemResponse(
         @Schema(description = "Request path without query parameters")
         String instance,
         @Schema(description = "Stable CampusDesk error code")
-        String code
+        ProblemCode code
 ) {
 }

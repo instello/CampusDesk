@@ -16,11 +16,15 @@ public record ValidationProblemResponse(
         String detail,
         @Schema(description = "Request path without query parameters")
         String instance,
-        @Schema(description = "Stable CampusDesk error code", allowableValues = "VALIDATION_ERROR")
-        String code,
+        @Schema(description = "Reserved CampusDesk field validation code")
+        Code code,
         @ArraySchema(arraySchema = @Schema(description = "Field validation failures."), minItems = 1)
         List<Violation> errors
 ) {
+    public enum Code {
+        VALIDATION_ERROR
+    }
+
     @Schema(requiredProperties = {"target", "type", "message"})
     public record Violation(
             @Schema(description = "Field or parameter path")

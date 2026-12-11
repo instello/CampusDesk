@@ -42,13 +42,34 @@ type: Feature
 
 <!-- Repeat the numbered entry for each endpoint. Omit this section when the feature has no endpoints. -->
 
+API errors follow the [CampusDesk RFC 9457 error contract](https://github.com/jb-portals/CampusDesk/issues/6). General errors use the shared Problem Details fields. Field validation errors include `target`, `type`, and `message` for each violation in `errors`.
+
+<!-- Put example JSON request and response bodies in fenced json blocks, including error examples. -->
+
 1. **`METHOD /api/resource/{resource}`**
 
    - **Inputs** — List path and query parameters, required headers or cookies, and request body fields. Include types, required or optional status, and constraints.
+
+     Example request body
+
+     ```json
+     {
+       "name": "Example"
+     }
+     ```
+
    - **Success responses**
      - `200 OK` — Describe the outcome and include an example response body or relevant headers. For `204 No Content`, state that the body is empty.
+
+       ```json
+       {
+         "id": "resource_1",
+         "name": "Example"
+       }
+       ```
+
    - **Error responses**
-     - `400 Bad Request` — Describe when the error occurs. Include an example body when it contains endpoint-specific details.
+     - `400 Bad Request` — Describe which inputs can fail validation. Use the shared error contract and include a formatted example when the response contains endpoint-specific details.
 
 ## Acceptance criteria
 

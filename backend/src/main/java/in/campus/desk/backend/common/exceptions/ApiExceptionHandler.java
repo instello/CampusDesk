@@ -1,5 +1,6 @@
 package in.campus.desk.backend.common.exceptions;
 
+import in.campus.desk.backend.common.responses.ProblemCode;
 import in.campus.desk.backend.common.responses.ProblemResponse;
 import in.campus.desk.backend.common.responses.ValidationProblemResponse;
 import in.campus.desk.backend.common.responses.ValidationProblemResponse.Violation;
@@ -108,13 +109,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             @Nullable Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         if (!(body instanceof ProblemResponse) && !(body instanceof ValidationProblemResponse)) {
             ProblemDetail detail = body instanceof ProblemDetail problem ? problem : ProblemDetail.forStatus(status);
-            HttpStatus knownStatus = HttpStatus.resolve(status.value());
-            String defaultCode = knownStatus == null ? "HTTP_" + status.value() : knownStatus.name();
-            if (knownStatus == HttpStatus.NOT_FOUND) {
-                defaultCode = "RESOURCE_NOT_FOUND";
-            }
-            String code = detail.getProperties() != null && detail.getProperties().get("code") instanceof String customCode
-                    ? customCode : defaultCode;
+            var properties = detail.getProperties();
+            String customCode = properties != null && properties.get("code") instanceof String code ? code : null;
             String title = Objects.requireNonNullElse(detail.getTitle(), "HTTP " + status.value());
 
             body = ProblemResponse.builder()
@@ -123,7 +119,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                     .detail(detail.getDetail() == null || detail.getDetail().isBlank()
                             ? title : detail.getDetail())
                     .instance(requestPath(request))
-                    .code(code)
+                    .code(ProblemCode.resolve(status, customCode))
                     .build();
         }
 
@@ -139,7 +135,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST.value())
                 .detail("One or more fields are invalid or missing.")
                 .instance(requestPath(request))
-                .code("VALIDATION_ERROR")
+                .code(ValidationProblemResponse.Code.VALIDATION_ERROR)
                 .errors(errors)
                 .build();
     }

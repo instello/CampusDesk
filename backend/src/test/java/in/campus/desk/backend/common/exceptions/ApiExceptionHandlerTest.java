@@ -4,9 +4,13 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -57,6 +61,22 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    void reservesValidationCodeForValidationResponses() throws Exception {
+        mvc.perform(get("/reserved-code"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.errors").doesNotHaveJsonPath());
+    }
+
+    @Test
+    void usesFiniteFallbackCodeForUnregisteredHttpStatus() throws Exception {
+        mvc.perform(get("/unregistered-status"))
+                .andExpect(status().is(499))
+                .andExpect(jsonPath("$.status").value(499))
+                .andExpect(jsonPath("$.code").value("HTTP_ERROR"));
+    }
+
+    @Test
     void returnsSafeDetailForUnexpectedFailure() throws Exception {
         mvc.perform(get("/failure"))
                 .andExpect(status().isInternalServerError())
@@ -76,6 +96,18 @@ class ApiExceptionHandlerTest {
         @GetMapping("/failure")
         void fail() {
             throw new IllegalStateException("Internal failure");
+        }
+
+        @GetMapping("/reserved-code")
+        void useReservedCode() {
+            var problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+            problem.setProperty("code", "VALIDATION_ERROR");
+            throw new ErrorResponseException(HttpStatus.BAD_REQUEST, problem, null);
+        }
+
+        @GetMapping("/unregistered-status")
+        void useUnregisteredStatus() {
+            throw new ErrorResponseException(HttpStatusCode.valueOf(499));
         }
     }
 

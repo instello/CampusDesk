@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/user")
@@ -16,6 +17,6 @@ public class UserController {
     @GetMapping("/me")
     @Operation(operationId = "get", description = "Get current logged user's information.")
     public ResponseEntity<String> get(){
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,"Method not implemented yet");
     }
 }

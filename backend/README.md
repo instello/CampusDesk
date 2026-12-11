@@ -65,8 +65,15 @@ For a status that only returns a general problem, use:
 @ApiResponse(responseCode = "404", ref = "#/components/responses/GeneralProblem")
 ```
 
-The OpenAPI document at `/v3/api-docs` requires a nonempty `errors` array for
-`VALIDATION_ERROR`. Each array entry includes `target`, `type`, and `message`.
+The OpenAPI document at `/v3/api-docs` reserves `VALIDATION_ERROR` for
+`ValidationProblemResponse`, which requires a nonempty `errors` array.
+Each array entry includes `target`, `type`, and `message`. General errors
+use the codes declared in `ProblemCode`. Add new general codes to that enum.
+An unrecognized HTTP status keeps its numeric value and uses `HTTP_ERROR`.
+
+With Orval's `output.override.enumGenerationType: "union"`, TypeScript can
+narrow `ProblemResponse | ValidationProblemResponse` using
+`problem.code === "VALIDATION_ERROR"`.
 
 ## Database schema
 

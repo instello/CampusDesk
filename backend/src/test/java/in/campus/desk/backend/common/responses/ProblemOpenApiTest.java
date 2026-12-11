@@ -8,6 +8,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -29,8 +32,11 @@ class ProblemOpenApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(general + ".properties.errors").doesNotHaveJsonPath())
                 .andExpect(jsonPath(general + ".additionalProperties").value(false))
+                .andExpect(jsonPath(general + ".properties.code.enum", hasItems(
+                        "BAD_REQUEST", "RESOURCE_NOT_FOUND", "INTERNAL_SERVER_ERROR", "HTTP_ERROR")))
+                .andExpect(jsonPath(general + ".properties.code.enum", not(hasItem("VALIDATION_ERROR"))))
                 .andExpect(jsonPath(validation + ".properties.status.enum[0]").value(400))
-                .andExpect(jsonPath(validation + ".properties.code.enum[0]").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath(validation + ".properties.code.enum", contains("VALIDATION_ERROR")))
                 .andExpect(jsonPath(validation + ".properties.errors.minItems").value(1))
                 .andExpect(jsonPath(validation + ".required[?(@ == 'errors')]").isNotEmpty())
                 .andExpect(jsonPath("$.components.schemas.Violation.required",

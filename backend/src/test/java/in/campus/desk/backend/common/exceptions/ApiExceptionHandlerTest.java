@@ -1,5 +1,6 @@
 package in.campus.desk.backend.common.exceptions;
 
+import in.campus.desk.backend.common.responses.ProblemCode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -61,6 +63,17 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    void serializesExplicitProblemCodeAndMessage() throws Exception {
+        mvc.perform(get("/explicit-problem"))
+                .andExpect(status().is(422))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(422))
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.detail").value("This request could not be processed."))
+                .andExpect(jsonPath("$.errors").doesNotHaveJsonPath());
+    }
+
+    @Test
     void reservesValidationCodeForValidationResponses() throws Exception {
         mvc.perform(get("/reserved-code"))
                 .andExpect(status().isBadRequest())
@@ -73,6 +86,14 @@ class ApiExceptionHandlerTest {
         mvc.perform(get("/unregistered-status"))
                 .andExpect(status().is(499))
                 .andExpect(jsonPath("$.status").value(499))
+                .andExpect(jsonPath("$.code").value("HTTP_ERROR"));
+    }
+
+    @Test
+    void usesFallbackCodeForHttpStatusWithoutDedicatedCode() throws Exception {
+        mvc.perform(get("/unmapped-status"))
+                .andExpect(status().is(410))
+                .andExpect(jsonPath("$.status").value(410))
                 .andExpect(jsonPath("$.code").value("HTTP_ERROR"));
     }
 
@@ -105,9 +126,20 @@ class ApiExceptionHandlerTest {
             throw new ErrorResponseException(HttpStatus.BAD_REQUEST, problem, null);
         }
 
+        @GetMapping("/explicit-problem")
+        void explicitProblem() {
+            throw new ApiProblemException(HttpStatus.UNPROCESSABLE_CONTENT, ProblemCode.BAD_REQUEST,
+                    "This request could not be processed.");
+        }
+
         @GetMapping("/unregistered-status")
         void useUnregisteredStatus() {
             throw new ErrorResponseException(HttpStatusCode.valueOf(499));
+        }
+
+        @GetMapping("/unmapped-status")
+        void useUnmappedStatus() {
+            throw new ResponseStatusException(HttpStatus.GONE);
         }
     }
 

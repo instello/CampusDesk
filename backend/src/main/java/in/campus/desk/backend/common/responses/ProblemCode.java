@@ -1,5 +1,6 @@
 package in.campus.desk.backend.common.responses;
 
+import in.campus.desk.backend.common.exceptions.ApiProblemException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -9,49 +10,25 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Public codes for general problems. Field validation has its own reserved code. */
+/**
+ * Public codes for general API errors. Register a new code here before passing it to
+ * {@link ApiProblemException} so it is included in OpenAPI and the generated client.
+ * Field validation uses the reserved code in {@link ValidationProblemResponse}.
+ */
 public enum ProblemCode {
     BAD_REQUEST,
     UNAUTHORIZED,
-    PAYMENT_REQUIRED,
     FORBIDDEN,
     RESOURCE_NOT_FOUND,
     METHOD_NOT_ALLOWED,
     NOT_ACCEPTABLE,
-    PROXY_AUTHENTICATION_REQUIRED,
-    REQUEST_TIMEOUT,
     CONFLICT,
-    GONE,
-    LENGTH_REQUIRED,
-    PRECONDITION_FAILED,
     CONTENT_TOO_LARGE,
-    URI_TOO_LONG,
     UNSUPPORTED_MEDIA_TYPE,
-    REQUESTED_RANGE_NOT_SATISFIABLE,
-    EXPECTATION_FAILED,
-    I_AM_A_TEAPOT,
-    MISDIRECTED_REQUEST,
-    UNPROCESSABLE_CONTENT,
-    LOCKED,
-    FAILED_DEPENDENCY,
-    TOO_EARLY,
-    UPGRADE_REQUIRED,
-    PRECONDITION_REQUIRED,
     TOO_MANY_REQUESTS,
-    REQUEST_HEADER_FIELDS_TOO_LARGE,
-    UNAVAILABLE_FOR_LEGAL_REASONS,
     INTERNAL_SERVER_ERROR,
     NOT_IMPLEMENTED,
-    BAD_GATEWAY,
     SERVICE_UNAVAILABLE,
-    GATEWAY_TIMEOUT,
-    HTTP_VERSION_NOT_SUPPORTED,
-    VARIANT_ALSO_NEGOTIATES,
-    INSUFFICIENT_STORAGE,
-    LOOP_DETECTED,
-    BANDWIDTH_LIMIT_EXCEEDED,
-    NOT_EXTENDED,
-    NETWORK_AUTHENTICATION_REQUIRED,
     HTTP_ERROR;
 
     private static final Map<String, ProblemCode> BY_NAME = Arrays.stream(values())

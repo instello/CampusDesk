@@ -68,8 +68,14 @@ For a status that only returns a general problem, use:
 The OpenAPI document at `/v3/api-docs` reserves `VALIDATION_ERROR` for
 `ValidationProblemResponse`, which requires a nonempty `errors` array.
 Each array entry includes `target`, `type`, and `message`. General errors
-use the codes declared in `ProblemCode`. Add new general codes to that enum.
-An unrecognized HTTP status keeps its numeric value and uses `HTTP_ERROR`.
+use the codes declared in `ProblemCode`. Register a custom code in that enum
+before passing it to `ApiProblemException`. HTTP statuses without a matching
+code keep their numeric value and use `HTTP_ERROR`.
+
+```java
+throw new ApiProblemException(HttpStatus.CONFLICT, ProblemCode.CONFLICT,
+        "This ticket is already closed.");
+```
 
 With Orval's `output.override.enumGenerationType: "union"`, TypeScript can
 narrow `ProblemResponse | ValidationProblemResponse` using

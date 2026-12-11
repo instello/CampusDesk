@@ -46,6 +46,28 @@ backend/
 └── pom.xml                        Dependencies and Maven plugin configuration
 ```
 
+## Document API errors
+
+The exception handler returns `ProblemResponse` for general errors and
+`ValidationProblemResponse` for field validation errors. Springdoc generates
+the schemas from those records.
+
+Use the shared response references when annotating controller methods. For a
+`400` that can be caused by malformed JSON or invalid fields, use:
+
+```java
+@ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequestProblem")
+```
+
+For a status that only returns a general problem, use:
+
+```java
+@ApiResponse(responseCode = "404", ref = "#/components/responses/GeneralProblem")
+```
+
+The OpenAPI document at `/v3/api-docs` requires a nonempty `errors` array for
+`VALIDATION_ERROR`. Each array entry includes `target`, `type`, and `message`.
+
 ## Database schema
 
 During early development, Hibernate applies local schema updates on startup

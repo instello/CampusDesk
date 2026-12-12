@@ -13,6 +13,7 @@ import {
 import Image from "next/image";
 import { useState } from "react";
 import { useSignOut } from "@/api/generated/platform";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -144,20 +145,22 @@ export default function Dashboard({ email }: { email: string }) {
   return (
     <div className="bg-muted/60 min-h-dvh">
       <header className="bg-background border-b">
-        <div className={`${wrap} flex items-center h-18 gap-4`}>
+        <div className={`${wrap} flex items-center h-18 gap-1 sm:gap-4`}>
           <Image
             src="/campusdesk-logo.png"
             width={183}
             height={61}
             alt="CampusDesk"
-            className="-ml-2 w-40 sm:w-46"
+            className="brand-logo -ml-2 w-36 sm:w-46"
           />
-          <div className="ml-auto text-right hidden sm:block max-w-[45%]">
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
+          <div className="text-right hidden sm:block max-w-[45%]">
             <p className="font-medium text-sm truncate">{email}</p>
             <p className="text-xs text-muted-foreground">Platform admin</p>
           </div>
           <Button
-            className="max-sm:ml-auto"
             variant="outline"
             disabled={logout.isPending}
             onClick={() =>

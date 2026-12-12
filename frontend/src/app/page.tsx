@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -129,24 +130,27 @@ export default function Home() {
   return (
     <>
       <header className="border-b">
-        <div className={`${wrap} flex items-center h-18 gap-5`}>
+        <div className={`${wrap} flex items-center h-18 gap-1 sm:gap-4`}>
           <Image
             src="/campusdesk-logo.png"
             alt="CampusDesk"
             width={192}
             height={64}
-            className="-ml-2 w-40 sm:w-48 mix-blend-multiply"
+            className="-ml-2 w-36 sm:w-48 brand-logo"
           />
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
           <Button
             variant="ghost"
-            className="ml-auto text-muted-foreground"
+            className="text-muted-foreground"
             aria-label="Help"
             onClick={() => setModal("help")}
           >
             <CircleHelp className="size-5" />
             <span className="hidden sm:inline">Help</span>
           </Button>
-          <div className="flex gap-3 items-center border-l pl-5">
+          <div className="flex gap-3 items-center border-l pl-2 sm:pl-5">
             <span className="rounded-full bg-secondary text-secondary-foreground font-semibold text-sm size-10 grid place-items-center">
               AR
             </span>
@@ -166,7 +170,7 @@ export default function Home() {
             alt=""
             width={540}
             height={210}
-            className="absolute bottom-0 right-0 hidden md:block w-[47%]"
+            className="campus-art absolute bottom-0 right-0 hidden md:block w-[47%]"
           />
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
             Welcome back, Aarav!

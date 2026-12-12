@@ -11,7 +11,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} antialiased`}>
+    <html
+      suppressHydrationWarning
+      lang="en"
+      className={`${GeistSans.variable} antialiased`}
+    >
       <body>
         <Providers>{children}</Providers>
       </body>

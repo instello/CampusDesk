@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { type ReactNode, Suspense } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { checkPlatformAccess } from "../auth";
 import { SessionRefresh } from "../session-refresh";
 import SignInForm from "./form";
@@ -26,7 +27,7 @@ async function SignInShell({ children }: { children: ReactNode }) {
           width={210}
           height={70}
           alt="CampusDesk"
-          className="mix-blend-multiply -ml-3"
+          className="brand-logo -ml-3"
         />
         <h1 className="mt-16 text-5xl font-semibold tracking-tight leading-tight">
           Platform console
@@ -39,17 +40,20 @@ async function SignInShell({ children }: { children: ReactNode }) {
           width={540}
           height={210}
           alt=""
-          className="absolute bottom-0 left-0 w-full"
+          className="campus-art absolute bottom-0 left-0 w-full"
         />
       </section>
-      <div className="grid place-items-center p-5">
+      <div className="relative grid place-items-center px-5 py-14">
+        <div className="absolute top-1 right-1 sm:top-4 sm:right-4">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-sm">
           <Image
             src="/campusdesk-logo.png"
             width={180}
             height={60}
             alt="CampusDesk"
-            className="lg:hidden mb-10 -ml-2"
+            className="brand-logo lg:hidden mb-10 -ml-2"
           />
           {children}
         </div>

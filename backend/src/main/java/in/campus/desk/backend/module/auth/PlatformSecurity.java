@@ -1,4 +1,4 @@
-package in.campus.desk.backend.auth;
+package in.campus.desk.backend.module.auth;
 
 import in.campus.desk.backend.common.responses.ProblemCode;
 import in.campus.desk.backend.common.responses.ProblemResponse;

@@ -1,4 +1,4 @@
-package in.campus.desk.backend.auth;
+package in.campus.desk.backend.module.auth;
 
 import in.campus.desk.backend.common.exceptions.ApiProblemException;
 import in.campus.desk.backend.common.responses.ProblemCode;

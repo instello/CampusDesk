@@ -27,6 +27,10 @@ In IntelliJ, open `backend/pom.xml` as a Maven project, set the project SDK to
 JDK 25, and run `BackendApplication`. With PostgreSQL running, use
 `./mvnw test` to run the backend tests.
 
+To run just the Redis integration tests, use
+`./mvnw -Dtest=PlatformAuthStoreTest test`. Testcontainers starts an isolated
+Redis instance using Docker. This test class does not use the Compose services.
+
 ## Platform sign-in
 
 Use an HTTP client to request a sign-in code and retrieve it from
@@ -58,9 +62,9 @@ the deployment. Use the same OTP secret on all backend instances.
 
 ### How Spring and Redis handle sign-in
 
-Start with [AuthService](src/main/java/in/campus/desk/backend/auth/AuthService.java)
+Start with [AuthService](src/main/java/in/campus/desk/backend/module/auth/AuthService.java)
 to follow the sign-in steps and see where the application checks admin access.
-[PlatformAuthStore](src/main/java/in/campus/desk/backend/auth/PlatformAuthStore.java)
+[PlatformAuthStore](src/main/java/in/campus/desk/backend/module/auth/PlatformAuthStore.java)
 handles the Redis keys, expiry, and transactions. Each transaction uses one
 Redis connection. `MULTI` begins queuing commands and `EXEC` runs the queued
 commands together.

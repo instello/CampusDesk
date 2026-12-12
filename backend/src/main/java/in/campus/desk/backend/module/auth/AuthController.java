@@ -1,9 +1,9 @@
-package in.campus.desk.backend.auth;
+package in.campus.desk.backend.module.auth;
 
-import in.campus.desk.backend.auth.dto.CodeRequest;
-import in.campus.desk.backend.auth.dto.CsrfResponse;
-import in.campus.desk.backend.auth.dto.SessionResponse;
-import in.campus.desk.backend.auth.dto.VerifyRequest;
+import in.campus.desk.backend.module.auth.dto.CodeRequest;
+import in.campus.desk.backend.module.auth.dto.CsrfResponse;
+import in.campus.desk.backend.module.auth.dto.SessionResponse;
+import in.campus.desk.backend.module.auth.dto.VerifyRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;

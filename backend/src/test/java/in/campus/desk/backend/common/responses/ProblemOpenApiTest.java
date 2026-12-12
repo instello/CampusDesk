@@ -1,6 +1,6 @@
 package in.campus.desk.backend.common.responses;
 
-import in.campus.desk.backend.auth.PlatformAdminRepository;
+import in.campus.desk.backend.module.auth.PlatformAdminRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;

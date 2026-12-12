@@ -1,6 +1,6 @@
-package in.campus.desk.backend.auth;
+package in.campus.desk.backend.module.auth;
 
-import in.campus.desk.backend.auth.dto.CodeRequest;
+import in.campus.desk.backend.module.auth.dto.CodeRequest;
 import jakarta.validation.Validator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;

@@ -1,4 +1,4 @@
-package in.campus.desk.backend.auth.dto;
+package in.campus.desk.backend.module.auth.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

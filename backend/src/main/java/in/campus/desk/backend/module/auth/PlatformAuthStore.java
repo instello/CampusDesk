@@ -1,4 +1,4 @@
-package in.campus.desk.backend.auth;
+package in.campus.desk.backend.module.auth;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.redis.connection.DefaultStringRedisConnection;

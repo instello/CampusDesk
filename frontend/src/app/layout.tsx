@@ -1,4 +1,5 @@
 import { GeistSans } from "geist/font/sans";
+import { Providers } from "./providers";
 import "./globals.css";
 export const metadata = {
   title: "CampusDesk | Student help desk",
@@ -11,7 +12,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${GeistSans.variable} antialiased`}>
-      <body>{children}</body>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

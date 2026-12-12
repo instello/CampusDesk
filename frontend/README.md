@@ -34,3 +34,23 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Platform admin sign-in
+
+1. Start the [backend and local services](../backend/README.md). Use the configured platform admin email and local Mailpit for testing.
+2. Run `bun install` and `bun dev` in this directory.
+3. Open [/platform/sign-in](http://localhost:3000/platform/sign-in). Request a code and enter the latest six digits from [Mailpit](http://localhost:8025).
+4. Open the platform dashboard and sign out to end the Spring session. Workspace requests still use sample data.
+
+Next.js proxies `/api/platform/*` to `http://127.0.0.1:8080`. Set `BACKEND_URL` before starting development or building to change the upstream origin. The browser sends same-origin cookies, and the request helper fetches a fresh CSRF token before each POST.
+
+### Regenerate the API client
+
+Run `bun run api:generate` with Spring running. Orval reads operations and shared error schemas from `http://127.0.0.1:8080/v3/api-docs`. Set `OPENAPI_URL` to override the schema location. Commit the generated TanStack Query client in `src/api/generated` with any contract changes. Keep transport changes in `src/api/request.ts`.
+
+### Server-side navigation checks
+
+- Make session and data-dependent navigation decisions in server pages before rendering protected UI. Use Next.js `redirect()` for redirects.
+- Import reads for guards from `src/api/generated/server.ts`. Add the required operation IDs to the server target in `orval.config.ts` and run `bun run api:generate` to regenerate both clients.
+- The server transport calls Spring directly with the incoming platform session cookie and caching disabled. Set the same `BACKEND_URL` at build and runtime.
+- Keep interactive OTP and sign-out mutations in the browser client so Spring can set or clear cookies through the same-origin proxy.

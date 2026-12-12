@@ -3,24 +3,96 @@
 CampusDesk is a campus help desk where students submit requests, staff resolve
 them, and admins manage request categories. The backend uses Java 25, Spring
 Boot, Spring Web MVC, Spring Data JPA with Hibernate, and PostgreSQL. The
-current feature packages cover authentication and users, with API handlers
-still under development.
+platform console uses Spring Security and Redis-backed sessions.
 
 ## Run locally
 
 Install JDK 25 and Docker with Compose. From this directory, create `.env`
 from `.env.example` if you don't already have one. Set `url`, `username`,
 and `password` to match your local PostgreSQL instance. Compose publishes
-PostgreSQL on port `5432` by default.
+PostgreSQL on port `5432` by default. The local services also include Redis on
+`6379`, Mailpit SMTP on `1025`, and the Mailpit inbox on `8025`.
+
+In `.env`, set `CAMPUSDESK_ADMIN_EMAIL` to the email to provision. Set
+`CAMPUSDESK_OTP_SECRET` to the output of `openssl rand -hex 32` and
+`CAMPUSDESK_SECURE_COOKIE=false` for local HTTP. Startup inserts the normalized
+email if it is new. Repeated startups preserve existing access state.
 
 ```sh
-docker compose up -d --wait postgres
+docker compose up -d --wait
 ./mvnw spring-boot:run
 ```
 
 In IntelliJ, open `backend/pom.xml` as a Maven project, set the project SDK to
 JDK 25, and run `BackendApplication`. With PostgreSQL running, use
 `./mvnw test` to run the backend tests.
+
+To run just the Redis integration tests, use
+`./mvnw -Dtest=PlatformAuthStoreTest test`. Testcontainers starts an isolated
+Redis instance using Docker. This test class does not use the Compose services.
+
+## Platform sign-in
+
+Use an HTTP client to request a sign-in code and retrieve it from
+[Mailpit](http://localhost:8025). Start by calling `GET /api/platform/auth/csrf`.
+Keep the `XSRF-TOKEN` cookie and send the response's `token` value as
+`X-XSRF-TOKEN` on each POST. Call `POST /api/platform/auth/code` with a JSON
+`email` field, then `POST /api/platform/auth/verify` with JSON `email` and
+`code` fields. Both endpoints allow signed-out callers. The
+`platform_session` cookie carries an opaque session ID. Codes expire after
+10 minutes and sessions expire after eight hours. Per ten-minute window,
+each email can request three codes and submit five verification attempts.
+The corresponding IP limits are 30 and 60. Deploy behind a trusted proxy
+that supplies the client address if multiple users share the backend's
+immediate peer address.
+
+Operators can disable a provisioned admin in PostgreSQL. Incrementing the
+access version invalidates outstanding codes and all sessions for that email,
+including if the account is later re-enabled.
+
+```sql
+UPDATE platform_admins
+SET active = false, version = version + 1
+WHERE email = 'admin@example.edu' AND active;
+```
+
+For HTTPS deployments, keep `CAMPUSDESK_SECURE_COOKIE=true` and set
+`CAMPUSDESK_REDIS_URL`, the SMTP settings, and `CAMPUSDESK_MAIL_FROM` for
+the deployment. Use the same OTP secret on all backend instances.
+
+### How Spring and Redis handle sign-in
+
+Start with [AuthService](src/main/java/in/campus/desk/backend/module/auth/AuthService.java)
+to follow the sign-in steps and see where the application checks admin access.
+[PlatformAuthStore](src/main/java/in/campus/desk/backend/module/auth/PlatformAuthStore.java)
+handles the Redis keys, expiry, and transactions. Each transaction uses one
+Redis connection. `MULTI` begins queuing commands and `EXEC` runs the queued
+commands together.
+
+1. **Request a code.** Spring normalizes the email and increments the email
+   and IP counters in a Redis transaction. `EXPIRE NX` gives each counter a
+   ten-minute expiry if it has none. Later requests keep the original expiry.
+   If either count exceeds its limit, Spring responds with
+   `429 Too Many Requests`. For an active admin, Spring stores a keyed digest
+   in Redis, replacing the previous digest, and queues the code for email.
+   The response uses the same confirmation for active, unknown, and disabled
+   addresses.
+2. **Verify the code.** Spring applies separate verification limits and checks
+   the admin in PostgreSQL. It uses `WATCH` on the Redis code key, then reads
+   the saved digest and compares it with the digest of the submitted code in
+   Java. On a match, it queues commands to create the session, delete the
+   code, and revoke any previous session supplied with the request. Redis
+   commits the transaction only if the watched key stayed unchanged.
+   Spring returns the new token in the `platform_session` cookie. A missing
+   or mismatched code, or an aborted transaction, results in `401`.
+3. **Use or end the session.** On each protected request, Spring uses the cookie
+   to look up the session in Redis, then checks the admin's active status and
+   access version in PostgreSQL. Signing out deletes the session key and
+   expires the cookie.
+
+If two requests read the same valid code, the first to commit deletes the
+code. That changes the watched key, so Redis aborts the second transaction
+before it can create another session.
 
 ## Folder structure
 
@@ -40,8 +112,8 @@ backend/
 │   ├── application.yaml           Application and database settings
 │   └── db/changelog/              Directory for future Liquibase changelogs
 ├── src/test/java/                 Backend tests
-├── compose.yaml                   Local PostgreSQL service
-├── .env.example                   Template for local database settings
+├── compose.yaml                   Local PostgreSQL, Redis and Mailpit services
+├── .env.example                   Template for local database and sign-in settings
 ├── .mvn/ and mvnw                 Maven Wrapper configuration and launcher
 └── pom.xml                        Dependencies and Maven plugin configuration
 ```

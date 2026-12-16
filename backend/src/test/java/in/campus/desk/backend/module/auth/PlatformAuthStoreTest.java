@@ -13,6 +13,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -58,6 +59,27 @@ class PlatformAuthStoreTest {
     }
 
     @Test
+    void readsAndRevokesSessionsIssuedBeforeTheHashMigration() {
+        String key = PREFIX + "session:" + FIRST_TOKEN;
+        redisTemplate.opsForValue().set(key, ADMIN_VERSION + ":" + EMAIL, Duration.ofMinutes(10));
+        assertThat(store.findSession(FIRST_TOKEN)).contains(Map.of("email", EMAIL, "adminVersion", Long.toString(ADMIN_VERSION)));
+
+        store.deleteSession(FIRST_TOKEN);
+        assertThat(redisTemplate.hasKey(key)).isFalse();
+    }
+
+    @Test
+    void signingInAgainRevokesThePreviousLegacySession() {
+        String key = PREFIX + "session:" + FIRST_TOKEN;
+        redisTemplate.opsForValue().set(key, ADMIN_VERSION + ":" + EMAIL, Duration.ofMinutes(10));
+        store.saveCode(EMAIL, DIGEST);
+
+        assertThat(store.redeemCode(EMAIL, DIGEST, ADMIN_VERSION, SECOND_TOKEN, FIRST_TOKEN)).isTrue();
+        assertThat(redisTemplate.hasKey(key)).isFalse();
+        assertThat(store.findSession(SECOND_TOKEN)).contains(Map.of("email", EMAIL, "adminVersion", Long.toString(ADMIN_VERSION)));
+    }
+
+    @Test
     void countsAttemptsAgainstBothEmailAndIpLimits() {
         assertThat(store.recordAttempt("request", EMAIL, IP, 1, 2)).isTrue();
         assertThat(store.recordAttempt("request", EMAIL, IP, 1, 2)).isFalse();
@@ -95,9 +117,13 @@ class PlatformAuthStoreTest {
         assertThat(store.redeemCode(EMAIL, REPLACEMENT_DIGEST, ADMIN_VERSION, FIRST_TOKEN, null)).isTrue();
         assertThat(store.redeemCode(EMAIL, REPLACEMENT_DIGEST, ADMIN_VERSION, SECOND_TOKEN, null)).isFalse();
 
-        assertThat(store.findSession(FIRST_TOKEN)).contains(new PlatformAuthStore.Session(EMAIL, ADMIN_VERSION));
+        assertThat(store.findSession(FIRST_TOKEN)).contains(Map.of("email", EMAIL, "adminVersion", Long.toString(ADMIN_VERSION)));
         assertThat(store.findSession(SECOND_TOKEN)).isEmpty();
-        assertThat(redisTemplate.getExpire(PREFIX + "session:" + FIRST_TOKEN)).isBetween(1L, 28_800L);
+        String key = PREFIX + "platform-admin:sessions:" + FIRST_TOKEN;
+        assertThat(redisTemplate.opsForHash().entries(key))
+                .containsEntry("email", EMAIL)
+                .containsEntry("adminVersion", Long.toString(ADMIN_VERSION));
+        assertThat(redisTemplate.getExpire(key)).isBetween(1L, 28_800L);
     }
 
     @Test
@@ -140,7 +166,7 @@ class PlatformAuthStoreTest {
 
         assertThat(store.redeemCode(EMAIL, REPLACEMENT_DIGEST, ADMIN_VERSION, SECOND_TOKEN, FIRST_TOKEN)).isTrue();
         assertThat(store.findSession(FIRST_TOKEN)).isEmpty();
-        assertThat(store.findSession(SECOND_TOKEN)).contains(new PlatformAuthStore.Session(EMAIL, ADMIN_VERSION));
+        assertThat(store.findSession(SECOND_TOKEN)).contains(Map.of("email", EMAIL, "adminVersion", Long.toString(ADMIN_VERSION)));
     }
 
     @Test

@@ -3,18 +3,12 @@ package in.campus.desk.backend.module.auth;
 import in.campus.desk.backend.common.exceptions.ApiProblemException;
 import in.campus.desk.backend.common.responses.ProblemCode;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -29,15 +23,15 @@ class AuthService {
     private final PlatformAdminRepository admins;
     private final PlatformAuthStore store;
     private final AuthMailer authMailer;
-    private final byte[] secret;
+    private final OtpEncoder otpEncoder;
     private final SecureRandom random = new SecureRandom();
 
     AuthService(PlatformAdminRepository admins, PlatformAuthStore store, AuthMailer authMailer,
-                @Value("${campusdesk.platform.otp-secret}") String secret) {
+                OtpEncoder otpEncoder) {
         this.admins = admins;
         this.store = store;
         this.authMailer = authMailer;
-        this.secret = secret.getBytes(StandardCharsets.UTF_8);
+        this.otpEncoder = otpEncoder;
     }
 
     /**
@@ -56,7 +50,7 @@ class AuthService {
             return;
         }
         String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
-        store.saveCode(email, digest(email, admin.get().getVersion(), code));
+        store.saveCode(email, otpEncoder.encode(email, admin.get().getVersion(), code));
         authMailer.sendOneTimeCodeEmail(email, code);
     }
 
@@ -76,7 +70,7 @@ class AuthService {
         random.nextBytes(randomBytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
         long adminVersion = admin.getVersion();
-        String expectedDigest = digest(email, adminVersion, code);
+        String expectedDigest = otpEncoder.encode(email, adminVersion, code);
         if (!store.redeemCode(email, expectedDigest, adminVersion, token, previousToken)) {
             throw invalidCode();
         }
@@ -90,10 +84,13 @@ class AuthService {
      * @return the admin email, or an empty result for an invalid, expired, or revoked session
      */
     Optional<String> sessionEmail(@Nullable String token) {
-        return store.findSession(token).flatMap(session ->
-                activeAdmin(session.email())
-                        .filter(admin -> admin.getVersion() == session.adminVersion())
-                        .map(admin -> session.email()));
+        return store.findSession(token).flatMap(session -> {
+            String email = session.get("email");
+            String version = session.get("adminVersion");
+            return activeAdmin(email)
+                    .filter(admin -> Long.toString(admin.getVersion()).equals(version))
+                    .map(admin -> email);
+        });
     }
 
     /**
@@ -120,24 +117,6 @@ class AuthService {
         if (!store.recordAttempt(action, email, address, emailLimit, addressLimit)) {
             throw new ApiProblemException(HttpStatus.TOO_MANY_REQUESTS,
                     ProblemCode.TOO_MANY_REQUESTS, "Too many attempts. Try again later.");
-        }
-    }
-
-    /**
-     * Binds the code to the normalized email and current access version using HMAC-SHA256.
-     * A change to the access version invalidates outstanding codes.
-     */
-    private String digest(String email, long version, String code) {
-        if (secret.length < 32) {
-            throw new IllegalStateException("CAMPUSDESK_OTP_SECRET must be configured for platform sign-in.");
-        }
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(secret, mac.getAlgorithm()));
-            return HexFormat.of().formatHex(mac.doFinal(
-                    (version + ":" + email + ":" + code).getBytes(StandardCharsets.UTF_8)));
-        } catch (GeneralSecurityException exception) {
-            throw new IllegalStateException("Could not hash the sign-in code.", exception);
         }
     }
 

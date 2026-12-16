@@ -6,6 +6,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
 public interface PlatformAdminRepository extends JpaRepository<PlatformAdmin, String> {
+    /**
+     * Creates an active platform admin if the email address is new.
+     * Repeated calls leave the existing account unchanged, even if it is disabled.
+     * @param email the platform admin’s email address.
+     */
     @Transactional
     @Modifying
     @Query(value = """

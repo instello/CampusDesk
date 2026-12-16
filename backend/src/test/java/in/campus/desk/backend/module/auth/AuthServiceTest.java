@@ -34,7 +34,7 @@ class AuthServiceTest {
 
     private final PlatformAdminRepository admins = mock(PlatformAdminRepository.class);
     private final PlatformAuthStore store = mock(PlatformAuthStore.class);
-    private final CodeMailer mailer = mock(CodeMailer.class);
+    private final AuthMailer mailer = mock(AuthMailer.class);
     private final AuthService service = new AuthService(admins, store, mailer,
             "test-only-sign-in-secret-at-least-32-characters");
 
@@ -48,7 +48,7 @@ class AuthServiceTest {
         var calls = inOrder(store, mailer);
         calls.verify(store).recordAttempt("request", EMAIL, IP, 3, 30);
         calls.verify(store).saveCode(eq(EMAIL), matches("[0-9a-f]{64}"));
-        calls.verify(mailer).send(eq(EMAIL), matches("[0-9]{6}"));
+        calls.verify(mailer).sendOneTimeCodeEmail(eq(EMAIL), matches("[0-9]{6}"));
     }
 
     @Test

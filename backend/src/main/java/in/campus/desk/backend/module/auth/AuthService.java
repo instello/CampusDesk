@@ -28,15 +28,15 @@ class AuthService {
 
     private final PlatformAdminRepository admins;
     private final PlatformAuthStore store;
-    private final CodeMailer mailer;
+    private final AuthMailer authMailer;
     private final byte[] secret;
     private final SecureRandom random = new SecureRandom();
 
-    AuthService(PlatformAdminRepository admins, PlatformAuthStore store, CodeMailer mailer,
+    AuthService(PlatformAdminRepository admins, PlatformAuthStore store, AuthMailer authMailer,
                 @Value("${campusdesk.platform.otp-secret}") String secret) {
         this.admins = admins;
         this.store = store;
-        this.mailer = mailer;
+        this.authMailer = authMailer;
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
     }
 
@@ -57,7 +57,7 @@ class AuthService {
         }
         String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
         store.saveCode(email, digest(email, admin.get().getVersion(), code));
-        mailer.send(email, code);
+        authMailer.sendOneTimeCodeEmail(email, code);
     }
 
     /**

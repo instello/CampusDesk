@@ -6,9 +6,9 @@ spring:
     import: "optional:file:./backend/.env[.properties],optional:file:./.env[.properties]"
 
   datasource:
-    url: ${POSTGRES_URL:${url}}
-    username: ${username:}
-    password: ${password:}
+    url: ${POSTGRES_URL:${URL}}
+    username: ${USERNAME:}
+    password: ${PASSWORD:}
 
   liquibase:
     enabled: false
@@ -16,3 +16,29 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
+
+  data:
+    redis:
+      repositories:
+        enabled: false
+      url: ${CAMPUSDESK_REDIS_URL:redis://localhost:6379}
+      timeout: 3s
+
+  mail:
+    host: ${CAMPUSDESK_SMTP_HOST:localhost}
+    port: ${CAMPUSDESK_SMTP_PORT:1025}
+    properties:
+      mail.smtp.connectiontimeout: 3000
+      mail.smtp.timeout: 3000
+      mail.smtp.writetimeout: 3000
+      mail.smtp.starttls.enable: ${CAMPUSDESK_SMTP_STARTTLS:false}
+      mail.smtp.auth: ${CAMPUSDESK_SMTP_AUTH:false}
+    username: ${CAMPUSDESK_SMTP_USERNAME:}
+    password: ${CAMPUSDESK_SMTP_PASSWORD:}
+
+campusdesk:
+  platform:
+    seed-email: ${CAMPUSDESK_ADMIN_EMAIL:}
+    otp-secret: ${CAMPUSDESK_OTP_SECRET:}
+    mail-from: ${CAMPUSDESK_MAIL_FROM:sign-in@campusdesk.test}
+    secure-cookie: ${CAMPUSDESK_SECURE_COOKIE:true}

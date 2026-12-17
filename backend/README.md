@@ -28,13 +28,13 @@ JDK 25, and run `BackendApplication`. With PostgreSQL running, use
 `./mvnw test` to run the backend tests.
 
 To run just the Redis integration tests, use
-`./mvnw -Dtest=PlatformAuthStoreTest test`. Testcontainers starts an isolated
+`./mvnw -Dtest=AuthStoreTest test`. Testcontainers starts an isolated
 Redis instance using Docker. This test class does not use the Compose services.
 
 ## Platform sign-in
 
 Use an HTTP client to request a sign-in code and retrieve it from
-[Mailpit](http://localhost:8025). Start by calling `GET /api/platform/auth/csrf`.
+[Mailpit](http://localhost:8025). Start by calling `GET /api/csrf`.
 Keep the `XSRF-TOKEN` cookie and send the response's `token` value as
 `X-XSRF-TOKEN` on each POST. Call `POST /api/platform/auth/code` with a JSON
 `email` field, then `POST /api/platform/auth/verify` with JSON `email` and
@@ -60,11 +60,37 @@ For HTTPS deployments, keep `CAMPUSDESK_SECURE_COOKIE=true` and set
 `CAMPUSDESK_REDIS_URL`, the SMTP settings, and `CAMPUSDESK_MAIL_FROM` for
 the deployment. Use the same OTP secret on all backend instances.
 
+### Campus setup authentication
+
+Call `GET /api/csrf` first. Keep the returned cookie and send
+the response body's `token` in the `X-XSRF-TOKEN` header on each POST.
+
+| POST path | JSON body | Success |
+| --- | --- | --- |
+| `/api/campus-access/auth/code` | `{"email":"rep@example.edu"}` | 202 with a confirmation message |
+| `/api/campus-access/auth/verify` | `{"email":"rep@example.edu","code":"012345"}` | 204 with an eight-hour HttpOnly `campus_setup_session` cookie |
+| `/api/campus-access/auth/sign-out` | None | 204 and the setup cookie expires |
+
+The security rules for listing and submitting requests and replying to clarification
+questions require a valid setup session. `CampusSessionFilter` resolves the cookie
+through `CampusAuthService` and sets the verified email as `Principal.getName()`
+with the `CAMPUS_SETUP` role. The request handlers still need to enforce ownership
+by looking up requests with that identity. A platform session grants no setup access.
+
 ### How Spring and Redis handle sign-in
 
-Start with [AuthService](src/main/java/in/campus/desk/backend/module/auth/AuthService.java)
-to follow the sign-in steps and see where the application checks admin access.
-[PlatformAuthStore](src/main/java/in/campus/desk/backend/module/auth/PlatformAuthStore.java)
+[EmailAuthService](src/main/java/in/campus/desk/backend/module/auth/EmailAuthService.java)
+handles email codes and sessions. Platform sign-in and campus setup each use
+separate Redis keys for codes, counters and sessions. A future student sign-in
+flow should use its own scope and check eligibility at request and verification time.
+
+[CampusAuthService](src/main/java/in/campus/desk/backend/module/campus/service/CampusAuthService.java)
+creates or reuses the campus account after successful verification. The setup
+session grants no workspace access.
+[AuthService](src/main/java/in/campus/desk/backend/module/platformAuth/AuthService.java)
+checks the platform admin's status and access version.
+
+[AuthStore](src/main/java/in/campus/desk/backend/module/auth/AuthStore.java)
 handles the Redis keys, expiry, and transactions. Each transaction uses one
 Redis connection. `MULTI` begins queuing commands and `EXEC` runs the queued
 commands together.

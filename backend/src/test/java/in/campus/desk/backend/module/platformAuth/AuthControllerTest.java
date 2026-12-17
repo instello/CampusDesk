@@ -1,9 +1,12 @@
-package in.campus.desk.backend.module.auth;
+package in.campus.desk.backend.module.platformAuth;
 
+import in.campus.desk.backend.module.auth.SecurityConfig;
+import in.campus.desk.backend.module.auth.CsrfController;
 import in.campus.desk.backend.common.exceptions.ApiProblemException;
 import in.campus.desk.backend.common.responses.ProblemCode;
 import in.campus.desk.backend.module.auth.dto.CodeRequest;
 import in.campus.desk.backend.module.auth.dto.VerifyRequest;
+import in.campus.desk.backend.module.campus.service.CampusAuthService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,8 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = AuthController.class, properties = "campusdesk.platform.secure-cookie=true")
-@Import(PlatformSecurity.class)
+@WebMvcTest(controllers = {AuthController.class, CsrfController.class}, properties = "campusdesk.platform.secure-cookie=true")
+@Import(SecurityConfig.class)
 class AuthControllerTest {
     private static final String BASE_PATH = "/api/platform/auth";
     private static final String EMAIL = "admin@example.edu";
@@ -47,6 +50,16 @@ class AuthControllerTest {
     @MockitoBean
     private AuthService authService;
 
+    @MockitoBean
+    private CampusAuthService campusAuth;
+
+    @Test
+    void setupSessionCannotAuthenticatePlatformRequests() throws Exception {
+        mvc.perform(get(BASE_PATH + "/session").cookie(new Cookie("campus_setup_session", PREVIOUS_TOKEN)))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(campusAuth, authService);
+    }
+
     @Autowired
     private MockMvc mvc;
 
@@ -55,7 +68,7 @@ class AuthControllerTest {
 
     @Test
     void returnsCsrfTokenAndCookieToSignedOutCaller() throws Exception {
-        mvc.perform(get(BASE_PATH + "/csrf"))
+        mvc.perform(get("/api/csrf"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.token").isNotEmpty())
@@ -211,7 +224,7 @@ class AuthControllerTest {
     }
 
     private MockHttpServletRequestBuilder postWithCsrf(String path) throws Exception {
-        var response = mvc.perform(get(BASE_PATH + "/csrf"))
+        var response = mvc.perform(get("/api/csrf"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse();
         String token = objectMapper.readTree(response.getContentAsString()).get("token").asString();

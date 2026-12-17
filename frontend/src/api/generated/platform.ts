@@ -25,7 +25,7 @@ import type {
 
 import type {
   CodeRequest,
-  CsrfParams,
+  CodeResponse,
   CsrfResponse,
   SessionResponse,
   VerifyRequest
@@ -287,6 +287,222 @@ export const useRequestCode = <TError = unknown,
       return useMutation(getRequestCodeMutationOptions(options), queryClient);
     }
 
+export const getVerify1Url = () => {
+
+
+
+
+  return `/api/campus-access/auth/verify`
+}
+
+/**
+ * @summary Verify a campus setup code
+ */
+export const verify1 = async (verifyRequest: VerifyRequest, options?: Parameters<typeof request>[1]): Promise<void> => {
+
+  return request<void>(getVerify1Url(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(verifyRequest)
+  }
+);}
+
+
+
+
+
+export const getVerify1MutationKey = () => ['verify1'] as const;
+
+export const getVerify1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verify1>>, TError,Verify1MutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof verify1>>, TError,Verify1MutationVariables, TContext> => {
+
+const mutationKey = getVerify1MutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verify1>>, Verify1MutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  verify1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type Verify1MutationResult = NonNullable<Awaited<ReturnType<typeof verify1>>>
+    export type Verify1MutationBody = VerifyRequest
+    export type Verify1MutationError = unknown
+    export type Verify1MutationVariables = {data: VerifyRequest}
+
+    /** @summary Verify a campus setup code */
+export const useVerify1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verify1>>, TError,Verify1MutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verify1>>,
+        TError,
+        Verify1MutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerify1MutationOptions(options), queryClient);
+    }
+
+export const getSignOut1Url = () => {
+
+
+
+
+  return `/api/campus-access/auth/sign-out`
+}
+
+/**
+ * @summary Sign out of campus setup
+ */
+export const signOut1 = async ( options?: Parameters<typeof request>[1]): Promise<void> => {
+
+  return request<void>(getSignOut1Url(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSignOut1MutationKey = () => ['signOut1'] as const;
+
+export const getSignOut1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOut1>>, TError,void, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof signOut1>>, TError,void, TContext> => {
+
+const mutationKey = getSignOut1MutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signOut1>>, void> = () => {
+
+
+          return  signOut1(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SignOut1MutationResult = NonNullable<Awaited<ReturnType<typeof signOut1>>>
+
+    export type SignOut1MutationError = unknown
+
+
+    /** @summary Sign out of campus setup */
+export const useSignOut1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOut1>>, TError,void, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof signOut1>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSignOut1MutationOptions(options), queryClient);
+    }
+
+export const getRequestCode1Url = () => {
+
+
+
+
+  return `/api/campus-access/auth/code`
+}
+
+/**
+ * @summary Request a campus setup code
+ */
+export const requestCode1 = async (codeRequest: CodeRequest, options?: Parameters<typeof request>[1]): Promise<CodeResponse> => {
+
+  return request<CodeResponse>(getRequestCode1Url(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(codeRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestCode1MutationKey = () => ['requestCode1'] as const;
+
+export const getRequestCode1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCode1>>, TError,RequestCode1MutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestCode1>>, TError,RequestCode1MutationVariables, TContext> => {
+
+const mutationKey = getRequestCode1MutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestCode1>>, RequestCode1MutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestCode1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestCode1MutationResult = NonNullable<Awaited<ReturnType<typeof requestCode1>>>
+    export type RequestCode1MutationBody = CodeRequest
+    export type RequestCode1MutationError = unknown
+    export type RequestCode1MutationVariables = {data: CodeRequest}
+
+    /** @summary Request a campus setup code */
+export const useRequestCode1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCode1>>, TError,RequestCode1MutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestCode1>>,
+        TError,
+        RequestCode1MutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestCode1MutationOptions(options), queryClient);
+    }
+
 export const getSessionUrl = () => {
 
 
@@ -389,45 +605,21 @@ export function useSession<TData = Awaited<ReturnType<typeof session>>, TError =
 
 
 
-export const getCsrfUrl = (params: CsrfParams,) => {
-  const normalizedParams = new URLSearchParams();
-  const formObjectParameters = new Map<string, string>([["token","flatten"]]);
+export const getCsrfUrl = () => {
 
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date) && formObjectParameters.has(key)) {
-      const commaParts: string[] = [];
-      Object.entries(value).forEach(([subKey, subValue]) => {
-        const items = (Array.isArray(subValue) ? subValue : [subValue])
-          .filter((v) => v !== undefined)
-          .map((v: unknown) => v === null ? 'null' : v instanceof Date ? v.toISOString() : typeof v === 'object' ? JSON.stringify(v) : String(v));
-        if (formObjectParameters.get(key) === 'flatten') {
-          items.forEach((item) => normalizedParams.append(subKey, item));
-        } else if (items.length > 0) {
-          commaParts.push(subKey, ...items);
-        }
-      });
-      if (commaParts.length > 0) {
-        normalizedParams.append(key, commaParts.join(','));
-      }
-      return;
-    }
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
 
-  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/platform/auth/csrf?${stringifiedParams}` : `/api/platform/auth/csrf`
+  return `/api/csrf`
 }
 
 /**
+ * Send the returned token as X-XSRF-TOKEN with the XSRF-TOKEN cookie.
  * @summary Get a CSRF token
  */
-export const csrf = async (params: CsrfParams, options?: Parameters<typeof request>[1]): Promise<CsrfResponse> => {
+export const csrf = async ( options?: Parameters<typeof request>[1]): Promise<CsrfResponse> => {
 
-  return request<CsrfResponse>(getCsrfUrl(params),
+  return request<CsrfResponse>(getCsrfUrl(),
   {
     ...options,
     method: 'GET'
@@ -440,24 +632,24 @@ export const csrf = async (params: CsrfParams, options?: Parameters<typeof reque
 
 
 
-export const getCsrfQueryKey = (params?: CsrfParams,) => {
+export const getCsrfQueryKey = () => {
     const queryKey = [
-    `/api/platform/auth/csrf`, ...(params ? [params] : [])
+    `/api/csrf`
     ] as const;
     return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof csrf>>, unknown>;
     }
 
 
-export const getCsrfQueryOptions = <TData = Awaited<ReturnType<typeof csrf>>, TError = unknown>(params: CsrfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof request>}
+export const getCsrfQueryOptions = <TData = Awaited<ReturnType<typeof csrf>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof request>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getCsrfQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getCsrfQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof csrf>>> = ({ signal }) => csrf(params, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof csrf>>> = ({ signal }) => csrf({ signal, ...requestOptions });
 
 
 
@@ -470,9 +662,12 @@ export type CsrfQueryResult = NonNullable<Awaited<ReturnType<typeof csrf>>>
 export type CsrfQueryError = unknown
 
 
-/** @summary Get a CSRF token */
+/**
+ * Send the returned token as X-XSRF-TOKEN with the XSRF-TOKEN cookie.
+ * @summary Get a CSRF token
+ */
 export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = unknown>(
- params: CsrfParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>> & Pick<
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof csrf>>,
           TError,
@@ -481,9 +676,12 @@ export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = unkno
       >, request?: SecondParameter<typeof request>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof csrf>>, TError> }
-/** @summary Get a CSRF token */
+/**
+ * Send the returned token as X-XSRF-TOKEN with the XSRF-TOKEN cookie.
+ * @summary Get a CSRF token
+ */
 export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = unknown>(
- params: CsrfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>> & Pick<
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof csrf>>,
           TError,
@@ -492,18 +690,24 @@ export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = unkno
       >, request?: SecondParameter<typeof request>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof csrf>>, TError> }
-/** @summary Get a CSRF token */
+/**
+ * Send the returned token as X-XSRF-TOKEN with the XSRF-TOKEN cookie.
+ * @summary Get a CSRF token
+ */
 export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = unknown>(
- params: CsrfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof request>}
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof request>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof csrf>>, TError> }
-/** @summary Get a CSRF token */
+/**
+ * Send the returned token as X-XSRF-TOKEN with the XSRF-TOKEN cookie.
+ * @summary Get a CSRF token
+ */
 export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = unknown>(
- params: CsrfParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof request>}
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof request>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof csrf>>, TError> } {
 
-  const queryOptions = getCsrfQueryOptions(params,options)
+  const queryOptions = getCsrfQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof csrf>>, TError> };
 

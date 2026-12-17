@@ -42,7 +42,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 3. Open [/platform/sign-in](http://localhost:3000/platform/sign-in). Request a code and enter the latest six digits from [Mailpit](http://localhost:8025).
 4. Open the platform dashboard and sign out to end the Spring session. Workspace requests still use sample data.
 
-Next.js proxies `/api/platform/*` to `http://127.0.0.1:8080`. Set `BACKEND_URL` before starting development or building to change the upstream origin. The browser sends same-origin cookies, and the request helper fetches a fresh CSRF token before each POST.
+Next.js proxies `/api/csrf`, `/api/platform/*`, and `/api/campus-access/*` to `http://127.0.0.1:8080`. Set `BACKEND_URL` before starting development or building to change the upstream origin. The browser sends same-origin cookies, and the request helper fetches a fresh CSRF token before each POST.
 
 ### Regenerate the API client
 

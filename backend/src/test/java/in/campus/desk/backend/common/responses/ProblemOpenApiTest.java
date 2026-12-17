@@ -1,6 +1,7 @@
 package in.campus.desk.backend.common.responses;
 
-import in.campus.desk.backend.module.auth.PlatformAdminRepository;
+import in.campus.desk.backend.module.campus.repository.CampusAccountRepository;
+import in.campus.desk.backend.module.platformAuth.PlatformAdminRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,8 +25,21 @@ class ProblemOpenApiTest {
     @MockitoBean
     private PlatformAdminRepository admins;
 
+    @MockitoBean
+    private CampusAccountRepository accounts;
+
     @Autowired
     private MockMvc mvc;
+
+    @Test
+    void publishesOneCsrfEndpointWithoutClientParameters() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/csrf'].get.operationId").value("csrf"))
+                .andExpect(jsonPath("$.paths['/api/csrf'].get.parameters").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/platform/auth/csrf']").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/campus-access/auth/csrf']").doesNotExist());
+    }
 
     @Test
     void publishesSeparateProblemSchemasAndReusableResponses() throws Exception {

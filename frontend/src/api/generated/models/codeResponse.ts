@@ -4,8 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { CsrfToken } from './csrfToken';
 
-export type CsrfParams = {
-  token: CsrfToken;
-};
+export interface CodeResponse {
+  message?: string;
+}

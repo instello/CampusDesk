@@ -1,4 +1,4 @@
-package in.campus.desk.backend.module.auth;
+package in.campus.desk.backend.module.platformAuth;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,7 +13,7 @@ import lombok.*;
 @Builder
 @AllArgsConstructor
 @Table(name = "platform_admins")
-class PlatformAdmin {
+public class PlatformAdmin {
     @Id
     @Column(length = 254)
     private String email;

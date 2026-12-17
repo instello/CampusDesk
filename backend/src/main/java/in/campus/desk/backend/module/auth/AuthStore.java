@@ -14,24 +14,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Stores platform sign-in codes, attempt counters, and sessions in Redis. */
+/** Stores sign-in codes, attempt counters, and sessions in Redis. */
 @Component
-class PlatformAuthStore {
-    private static final String PREFIX = "campusdesk:{platform-auth}:";
+public class AuthStore {
     private static final Duration CODE_LIFETIME = Duration.ofMinutes(10);
     private static final Duration ATTEMPT_WINDOW = Duration.ofMinutes(10);
 
     private final StringRedisTemplate redis;
 
-    PlatformAuthStore(StringRedisTemplate redis) {
+    AuthStore(StringRedisTemplate redis) {
         this.redis = redis;
     }
 
     /** Counts the attempt against both limits and returns whether it can proceed. */
-    boolean recordAttempt(String action, String email, String address, long emailLimit, long addressLimit) {
+    public boolean recordAttempt(AuthScope scope, String action, String email, String address, long emailLimit, long addressLimit) {
         // 1. Track email and IP limits separately for each action.
-        String emailKey = PREFIX + action + ":email:" + email;
-        String addressKey = PREFIX + action + ":ip:" + address;
+        String emailKey = scope.prefix + action + ":email:" + email;
+        String addressKey = scope.prefix + action + ":ip:" + address;
 
         // 2. Use one Redis connection for the whole transaction.
         List<Object> results = redis.execute((RedisCallback<List<Object>>) connection -> {
@@ -57,20 +56,20 @@ class PlatformAuthStore {
     }
 
     /** Replaces the previous digest and starts a fresh expiry for the code. */
-    void saveCode(String email, String digest) {
-        redis.opsForValue().set(codeKey(email), digest, CODE_LIFETIME);
+    public void saveCode(AuthScope scope, String email, String digest) {
+        redis.opsForValue().set(codeKey(scope, email), digest, CODE_LIFETIME);
     }
 
     /**
      * Redeems a matching code exactly once. Creating the session, consuming the code,
      * and revoking a supplied previous session all happen in the same Redis transaction.
      */
-    boolean redeemCode(String email, String expectedDigest, long adminVersion,
+    public boolean redeemCode(AuthScope scope, String email, String expectedDigest, long version,
                        String token, @Nullable String previousToken) {
 
         // 1. Locate the code by email and the new session by token.
-        String codeKey = codeKey(email);
-        String sessionKey = sessionKey(token);
+        String codeKey = codeKey(scope, email);
+        String sessionKey = sessionKey(scope, token);
 
         Boolean verified = redis.execute((RedisCallback<Boolean>) connection -> {
             var commands = new DefaultStringRedisConnection(connection);
@@ -91,14 +90,14 @@ class PlatformAuthStore {
             // 4. Queue the new session and its expiration in the same transaction.
             commands.multi();
             commands.hSet(sessionKey, "email", email);
-            commands.hSet(sessionKey, "adminVersion", Long.toString(adminVersion));
-            commands.expire(sessionKey, AuthService.SESSION_LIFETIME.toSeconds());
+            commands.hSet(sessionKey, scope.versionField, Long.toString(version));
+            commands.expire(sessionKey, EmailAuthService.SESSION_LIFETIME.toSeconds());
 
             // 5. Consume the code and revoke the previous session in either storage format.
             commands.del(codeKey);
 
             if (validToken(previousToken) && !token.equals(previousToken)) {
-                commands.del(sessionKey(previousToken), legacySessionKey(previousToken));
+                commands.del(sessionKey(scope, previousToken), legacySessionKey(scope, previousToken));
             }
 
             // 6. EXEC applies all queued changes only if the watched code is unchanged.
@@ -109,36 +108,39 @@ class PlatformAuthStore {
         return Boolean.TRUE.equals(verified);
     }
 
-    /** Returns the admin email and access version recorded when the session was created. */
-    Optional<Map<String, String>> findSession(@Nullable String token) {
+    /** Returns the email and access version recorded when the session was created. */
+    public Optional<Map<String, String>> findSession(AuthScope scope, @Nullable String token) {
         if (!validToken(token)) {
             return Optional.empty();
         }
-        var fields = redis.<String, String>opsForHash().entries(sessionKey(token));
-        if (fields.isEmpty()) {
-            return findLegacySession(token);
+        var fields = redis.<String, String>opsForHash().entries(sessionKey(scope, token));
+        if (fields.isEmpty() && scope == AuthScope.PLATFORM) {
+            return findLegacySession(scope, token);
         }
-        if (!fields.containsKey("email") || !fields.containsKey("adminVersion")) {
+        if (!fields.containsKey("email") || !fields.containsKey(scope.versionField)) {
             return Optional.empty();
         }
         return Optional.of(fields);
     }
 
     // Sessions issued before the hash migration expire within eight hours.
-    private Optional<Map<String, String>> findLegacySession(String token) {
-        String value = redis.opsForValue().get(legacySessionKey(token));
+    private Optional<Map<String, String>> findLegacySession(AuthScope scope, String token) {
+        String value = redis.opsForValue().get(legacySessionKey(scope, token));
         if (value == null) {
             return Optional.empty();
         }
         int separator = value.indexOf(':');
+        if (separator <= 0) {
+            return Optional.empty();
+        }
         return Optional.of(Map.of("email", value.substring(separator + 1),
-                "adminVersion", value.substring(0, separator)));
+                scope.versionField, value.substring(0, separator)));
     }
 
     /** Removes the session for the token if it exists. */
-    void deleteSession(@Nullable String token) {
+    public void deleteSession(AuthScope scope, @Nullable String token) {
         if (validToken(token)) {
-            redis.delete(List.of(sessionKey(token), legacySessionKey(token)));
+            redis.delete(List.of(sessionKey(scope, token), legacySessionKey(scope, token)));
         }
     }
 
@@ -146,15 +148,15 @@ class PlatformAuthStore {
         return token != null && token.matches("[A-Za-z0-9_-]{43}");
     }
 
-    private static String codeKey(String email) {
-        return PREFIX + "code:" + email;
+    private static String codeKey(AuthScope scope, String email) {
+        return scope.prefix + "code:" + email;
     }
 
-    private static String sessionKey(String token) {
-        return PREFIX + "platform-admin:sessions:" + token;
+    private static String sessionKey(AuthScope scope, String token) {
+        return scope.sessions + token;
     }
 
-    private static String legacySessionKey(String token) {
-        return PREFIX + "session:" + token;
+    private static String legacySessionKey(AuthScope scope, String token) {
+        return scope.prefix + "session:" + token;
     }
 }

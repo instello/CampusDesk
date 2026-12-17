@@ -1,4 +1,4 @@
-package in.campus.desk.backend.module.auth;
+package in.campus.desk.backend.module.platformAuth;
 
 import in.campus.desk.backend.testcontainers.PostgresTestConfiguration;
 import org.junit.jupiter.api.Test;

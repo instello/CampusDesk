@@ -1,7 +1,9 @@
-package in.campus.desk.backend.module.auth;
+package in.campus.desk.backend.module.platformAuth;
 
+import static in.campus.desk.backend.module.auth.AuthScope.PLATFORM;
 import in.campus.desk.backend.common.exceptions.ApiProblemException;
 import in.campus.desk.backend.common.responses.ProblemCode;
+import in.campus.desk.backend.module.auth.*;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,44 +36,44 @@ class AuthServiceTest {
     private static final long ADMIN_VERSION = 3;
 
     private final PlatformAdminRepository admins = mock(PlatformAdminRepository.class);
-    private final PlatformAuthStore store = mock(PlatformAuthStore.class);
+    private final AuthStore store = mock(AuthStore.class);
     private final AuthMailer mailer = mock(AuthMailer.class);
     private final OtpEncoder encoder = mock(OtpEncoder.class);
-    private final AuthService service = new AuthService(admins, store, mailer, encoder);
+    private final AuthService service = new AuthService(admins, new EmailAuthService(store, mailer, encoder));
 
     @Test
     void storesDigestBeforeEmailingCodeToActiveAdmin() {
-        when(store.recordAttempt("request", EMAIL, IP, 3, 30)).thenReturn(true);
+        when(store.recordAttempt(PLATFORM, "request", EMAIL, IP, 3, 30)).thenReturn(true);
         when(admins.findById(EMAIL)).thenReturn(Optional.of(admin(true, ADMIN_VERSION)));
-        when(encoder.encode(eq(EMAIL), eq(ADMIN_VERSION), matches("[0-9]{6}"))).thenReturn("digest");
+        when(encoder.encode(eq(PLATFORM), eq(EMAIL), eq(ADMIN_VERSION), matches("[0-9]{6}"))).thenReturn("digest");
 
         service.requestCode("  " + EMAIL.toUpperCase(Locale.ROOT) + "  ", IP);
 
         var calls = inOrder(store, mailer);
-        calls.verify(store).recordAttempt("request", EMAIL, IP, 3, 30);
-        calls.verify(store).saveCode(EMAIL, "digest");
+        calls.verify(store).recordAttempt(PLATFORM, "request", EMAIL, IP, 3, 30);
+        calls.verify(store).saveCode(PLATFORM, EMAIL, "digest");
         calls.verify(mailer).sendOneTimeCodeEmail(eq(EMAIL), matches("[0-9]{6}"));
     }
 
     @Test
     void doesNotIssueCodeToUnknownEmail() {
-        when(store.recordAttempt("request", EMAIL, IP, 3, 30)).thenReturn(true);
+        when(store.recordAttempt(PLATFORM, "request", EMAIL, IP, 3, 30)).thenReturn(true);
         when(admins.findById(EMAIL)).thenReturn(Optional.empty());
 
         service.requestCode(EMAIL, IP);
 
-        verify(store, never()).saveCode(anyString(), anyString());
+        verify(store, never()).saveCode(eq(PLATFORM), anyString(), anyString());
         verifyNoInteractions(mailer);
     }
 
     @Test
     void doesNotIssueCodeToDisabledAdmin() {
-        when(store.recordAttempt("request", EMAIL, IP, 3, 30)).thenReturn(true);
+        when(store.recordAttempt(PLATFORM, "request", EMAIL, IP, 3, 30)).thenReturn(true);
         when(admins.findById(EMAIL)).thenReturn(Optional.of(admin(false, ADMIN_VERSION)));
 
         service.requestCode(EMAIL, IP);
 
-        verify(store, never()).saveCode(anyString(), anyString());
+        verify(store, never()).saveCode(eq(PLATFORM), anyString(), anyString());
         verifyNoInteractions(mailer);
     }
 
@@ -81,48 +83,48 @@ class AuthServiceTest {
                 .isThrownBy(() -> service.requestCode(EMAIL, IP))
                 .satisfies(error -> assertProblem(error, HttpStatus.TOO_MANY_REQUESTS, ProblemCode.TOO_MANY_REQUESTS));
 
-        verify(store).recordAttempt("request", EMAIL, IP, 3, 30);
-        verify(store, never()).saveCode(anyString(), anyString());
+        verify(store).recordAttempt(PLATFORM, "request", EMAIL, IP, 3, 30);
+        verify(store, never()).saveCode(eq(PLATFORM), anyString(), anyString());
         verifyNoInteractions(admins, mailer);
     }
 
     @Test
     void successfulVerificationReturnsTheTokenUsedToCreateTheSession() {
-        when(encoder.encode(EMAIL, ADMIN_VERSION, CODE)).thenReturn("digest");
-        when(store.recordAttempt("verify", EMAIL, IP, 5, 60)).thenReturn(true);
+        when(encoder.encode(PLATFORM, EMAIL, ADMIN_VERSION, CODE)).thenReturn("digest");
+        when(store.recordAttempt(PLATFORM, "verify", EMAIL, IP, 5, 60)).thenReturn(true);
         when(admins.findById(EMAIL)).thenReturn(Optional.of(admin(true, ADMIN_VERSION)));
-        when(store.redeemCode(eq(EMAIL), eq("digest"), eq(ADMIN_VERSION), anyString(), eq(TOKEN)))
+        when(store.redeemCode(eq(PLATFORM), eq(EMAIL), eq("digest"), eq(ADMIN_VERSION), anyString(), eq(TOKEN)))
                 .thenReturn(true);
 
         String newToken = service.verify(EMAIL.toUpperCase(Locale.ROOT), CODE, IP, TOKEN);
 
         assertThat(newToken).matches("[A-Za-z0-9_-]{43}");
-        verify(store).redeemCode(eq(EMAIL), eq("digest"), eq(ADMIN_VERSION), eq(newToken), eq(TOKEN));
+        verify(store).redeemCode(eq(PLATFORM), eq(EMAIL), eq("digest"), eq(ADMIN_VERSION), eq(newToken), eq(TOKEN));
     }
 
     @Test
     void returnsUnauthorizedWhenTheStoreRejectsTheCode() {
-        when(encoder.encode(EMAIL, ADMIN_VERSION, CODE)).thenReturn("digest");
-        when(store.recordAttempt("verify", EMAIL, IP, 5, 60)).thenReturn(true);
+        when(encoder.encode(PLATFORM, EMAIL, ADMIN_VERSION, CODE)).thenReturn("digest");
+        when(store.recordAttempt(PLATFORM, "verify", EMAIL, IP, 5, 60)).thenReturn(true);
         when(admins.findById(EMAIL)).thenReturn(Optional.of(admin(true, ADMIN_VERSION)));
 
         assertThatExceptionOfType(ApiProblemException.class)
                 .isThrownBy(() -> service.verify(EMAIL, CODE, IP, null))
                 .satisfies(error -> assertProblem(error, HttpStatus.UNAUTHORIZED, ProblemCode.UNAUTHORIZED));
 
-        verify(store).redeemCode(eq(EMAIL), eq("digest"), eq(ADMIN_VERSION), anyString(), isNull());
+        verify(store).redeemCode(eq(PLATFORM), eq(EMAIL), eq("digest"), eq(ADMIN_VERSION), anyString(), isNull());
     }
 
     @Test
     void disabledAdminCannotRedeemACode() {
-        when(store.recordAttempt("verify", EMAIL, IP, 5, 60)).thenReturn(true);
+        when(store.recordAttempt(PLATFORM, "verify", EMAIL, IP, 5, 60)).thenReturn(true);
         when(admins.findById(EMAIL)).thenReturn(Optional.of(admin(false, ADMIN_VERSION)));
 
         assertThatExceptionOfType(ApiProblemException.class)
                 .isThrownBy(() -> service.verify(EMAIL, CODE, IP, null))
                 .satisfies(error -> assertProblem(error, HttpStatus.UNAUTHORIZED, ProblemCode.UNAUTHORIZED));
 
-        verify(store).recordAttempt("verify", EMAIL, IP, 5, 60);
+        verify(store).recordAttempt(PLATFORM, "verify", EMAIL, IP, 5, 60);
         verifyNoMoreInteractions(store);
     }
 
@@ -132,14 +134,14 @@ class AuthServiceTest {
                 .isThrownBy(() -> service.verify(EMAIL, CODE, IP, null))
                 .satisfies(error -> assertProblem(error, HttpStatus.TOO_MANY_REQUESTS, ProblemCode.TOO_MANY_REQUESTS));
 
-        verify(store).recordAttempt("verify", EMAIL, IP, 5, 60);
+        verify(store).recordAttempt(PLATFORM, "verify", EMAIL, IP, 5, 60);
         verifyNoMoreInteractions(store);
         verifyNoInteractions(admins, mailer);
     }
 
     @Test
     void returnsSessionEmailWhenAdminIsActiveAndVersionMatches() {
-        when(store.findSession(TOKEN)).thenReturn(Optional.of(Map.of("email", EMAIL, "adminVersion", Long.toString(ADMIN_VERSION))));
+        when(store.findSession(PLATFORM, TOKEN)).thenReturn(Optional.of(Map.of("email", EMAIL, "adminVersion", Long.toString(ADMIN_VERSION))));
         when(admins.findById(EMAIL)).thenReturn(Optional.of(admin(true, ADMIN_VERSION)));
 
         assertThat(service.sessionEmail(TOKEN)).contains(EMAIL);
@@ -147,7 +149,7 @@ class AuthServiceTest {
 
     @Test
     void rejectsSessionWhenAdminVersionHasChanged() {
-        when(store.findSession(TOKEN)).thenReturn(Optional.of(Map.of("email", EMAIL, "adminVersion", Long.toString(ADMIN_VERSION))));
+        when(store.findSession(PLATFORM, TOKEN)).thenReturn(Optional.of(Map.of("email", EMAIL, "adminVersion", Long.toString(ADMIN_VERSION))));
         when(admins.findById(EMAIL)).thenReturn(Optional.of(admin(true, ADMIN_VERSION + 1)));
 
         assertThat(service.sessionEmail(TOKEN)).isEmpty();
@@ -155,7 +157,7 @@ class AuthServiceTest {
 
     @Test
     void rejectsSessionWhenAdminIsDisabledEvenIfVersionMatches() {
-        when(store.findSession(TOKEN)).thenReturn(Optional.of(Map.of("email", EMAIL, "adminVersion", Long.toString(ADMIN_VERSION))));
+        when(store.findSession(PLATFORM, TOKEN)).thenReturn(Optional.of(Map.of("email", EMAIL, "adminVersion", Long.toString(ADMIN_VERSION))));
         when(admins.findById(EMAIL)).thenReturn(Optional.of(admin(false, ADMIN_VERSION)));
 
         assertThat(service.sessionEmail(TOKEN)).isEmpty();
@@ -172,7 +174,7 @@ class AuthServiceTest {
     void signOutDeletesTheRequestedSession() {
         service.signOut(TOKEN);
 
-        verify(store).deleteSession(TOKEN);
+        verify(store).deleteSession(PLATFORM, TOKEN);
         verifyNoInteractions(admins, mailer);
     }
 

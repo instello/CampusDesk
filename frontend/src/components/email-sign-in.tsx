@@ -1,10 +1,18 @@
 "use client";
 import { useForm } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { ArrowRight, LoaderCircle, MailCheck, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
-import { useRequestCode, useVerify } from "@/api/generated/platform";
+import {
+  requestCampusCode,
+  requestCode,
+  requestMemberCode,
+  verify,
+  verifyCampusCode,
+  verifyMemberCode,
+} from "@/api/generated/platform";
 import { ApiError, ApiErrorCode } from "@/api/request";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
@@ -27,14 +35,48 @@ const codeSchema = z.object({
     .regex(/^\d{6}$/, "Enter all six digits of your verification code."),
 });
 
-export default function SignInForm() {
+const flows = {
+  platform: {
+    send: requestCode,
+    check: verify,
+    title: "Platform admin sign-in",
+    intro: "Enter your admin email to receive a one-time sign-in code.",
+  },
+  setup: {
+    send: requestCampusCode,
+    check: verifyCampusCode,
+    title: "Verify your work email",
+    intro:
+      "Use your official campus email to start a request or check one you’ve already submitted.",
+  },
+  member: {
+    send: requestMemberCode,
+    check: verifyMemberCode,
+    title: "Sign in to your campus",
+    intro:
+      "Use the work email linked to your campus membership. For a new workspace, use the address you verified during setup.",
+  },
+};
+export default function SignInForm({
+  flow = "platform",
+}: {
+  flow?: keyof typeof flows;
+}) {
+  const config = flows[flow];
+  const campus = flow === "setup";
   const [email, setEmail] = useState("");
   const otp = Boolean(email);
   const [error, setError] = useState("");
   const [resent, setResent] = useState(false);
-  const requestCode = useRequestCode();
-  const verify = useVerify();
-  const busy = requestCode.isPending || verify.isPending || verify.isSuccess;
+  const send = useMutation({
+    mutationFn: async (address: string) => {
+      await config.send({ email: address });
+    },
+  });
+  const check = useMutation({
+    mutationFn: (code: string) => config.check({ email, code }),
+  });
+  const busy = send.isPending || check.isPending || check.isSuccess;
 
   const emailForm = useForm({
     defaultValues: { email: "" },
@@ -49,8 +91,9 @@ export default function SignInForm() {
       setError("");
       setResent(false);
       try {
-        await verify.mutateAsync({ data: { email, code: value.code } });
-        window.location.replace("/platform");
+        await check.mutateAsync(value.code);
+        if (flow === "member") window.location.reload();
+        else window.location.replace(campus ? "/setup" : "/platform");
       } catch (err) {
         showError(err, true);
       }
@@ -61,7 +104,7 @@ export default function SignInForm() {
     setError("");
     setResent(false);
     try {
-      await requestCode.mutateAsync({ data: { email: address } });
+      await send.mutateAsync(address);
       codeForm.reset();
       setResent(otp);
       setEmail(address);
@@ -98,12 +141,14 @@ export default function SignInForm() {
         {otp ? <MailCheck /> : <ShieldCheck />}
       </div>
       <h2 className="mt-6 text-3xl font-semibold tracking-tight">
-        {otp ? "Check your email" : "Platform admin sign-in"}
+        {otp ? "Check your email" : config.title}
       </h2>
       <p className="text-muted-foreground mt-3 mb-7 text-sm leading-6 wrap-break-word">
         {otp
-          ? `If ${email} has platform access, it will receive a six-digit sign-in code.`
-          : "Enter your admin email to receive a one-time sign-in code."}
+          ? campus
+            ? `Enter the six-digit code sent to ${email}.`
+            : `If ${email} has access, it will receive a six-digit sign-in code.`
+          : config.intro}
       </p>
       <FieldSet disabled={busy} className="gap-3">
         {otp ? (
@@ -171,7 +216,11 @@ export default function SignInForm() {
                     name={field.name}
                     autoComplete="email"
                     maxLength={254}
-                    placeholder="admin@example.edu"
+                    placeholder={
+                      flow === "platform"
+                        ? "admin@example.edu"
+                        : "you@campus.edu"
+                    }
                     value={field.state.value}
                     onChange={(e) => {
                       field.handleChange(e.target.value);
@@ -201,7 +250,13 @@ export default function SignInForm() {
             </>
           ) : (
             <>
-              {otp ? "Verify and sign in" : "Send sign-in code"}
+              {otp
+                ? campus
+                  ? "Verify and continue"
+                  : "Verify and sign in"
+                : campus
+                  ? "Send verification code"
+                  : "Send sign-in code"}
               <ArrowRight />
             </>
           )}

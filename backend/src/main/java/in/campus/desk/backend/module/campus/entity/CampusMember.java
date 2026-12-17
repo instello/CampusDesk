@@ -3,6 +3,9 @@ package in.campus.desk.backend.module.campus.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -34,7 +37,13 @@ public class CampusMember {
     @Builder.Default
     private Role role = Role.CAMPUS_STAFF;
 
-    enum Role {
+    @CreationTimestamp
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    private Instant updatedAt;
+
+    public enum Role {
         CAMPUS_ADMIN,
         CAMPUS_STAFF
     }

@@ -25,13 +25,13 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(
+export async function apiRequest<T>(
   url: string,
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
   if (options.method === "POST") {
-    const { token } = await request<{ token: string }>("/api/csrf", {
+    const { token } = await apiRequest<{ token: string }>("/api/csrf", {
       signal: options.signal,
     });
     headers.set("X-XSRF-TOKEN", token);

@@ -88,7 +88,8 @@ class CampusAccessListTest {
     @Test
     void includesTheApprovedCampusAndCanonicalWorkspaceLink() {
         var request = submit(EMAIL);
-        var campus = Campus.builder().name("Example Campus").location("City").slug("example-campus").build();
+        var campus = Campus.builder().name("Example Campus").location("City").slug("example-campus")
+                .officialWebsite(request.getOfficialWebsite()).campusKey(request.getCampusKey()).build();
         entities.persist(campus);
         request.setApprovedCampus(campus);
         request.setStatus(Status.APPROVED);

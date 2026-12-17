@@ -28,6 +28,7 @@ class ProblemResponseDocumentation {
                 api.setComponents(new Components());
             }
             Components components = api.getComponents();
+            components.addSecuritySchemes(SessionCookies.WORKSPACE, cookie(SessionCookies.WORKSPACE));
             components.addSecuritySchemes(SessionCookies.PLATFORM, cookie(SessionCookies.PLATFORM));
             components.addSecuritySchemes(SessionCookies.CAMPUS_SETUP, cookie(SessionCookies.CAMPUS_SETUP));
 
@@ -67,7 +68,7 @@ class ProblemResponseDocumentation {
         if (operation.getSecurity() != null && !operation.getSecurity().isEmpty()) {
             include(responses, "401", "SessionProblem");
         }
-        if (method == HttpMethod.POST || method == HttpMethod.PUT
+        if (path.startsWith("/api/platform/campus-access/") || method == HttpMethod.POST || method == HttpMethod.PUT
                 || method == HttpMethod.PATCH || method == HttpMethod.DELETE) {
             include(responses, "403", "ForbiddenProblem");
         }

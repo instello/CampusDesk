@@ -40,9 +40,13 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 1. Start the [backend and local services](../backend/README.md). Use the configured platform admin email and local Mailpit for testing.
 2. Run `bun install` and `bun dev` in this directory.
 3. Open [/platform/sign-in](http://localhost:3000/platform/sign-in). Request a code and enter the latest six digits from [Mailpit](http://localhost:8025).
-4. Open the platform dashboard and sign out to end the Spring session. Workspace requests still use sample data.
+4. Open `/platform` to review campus requests. Open a request to see its history, ask a question, approve it, or decline it with a reason.
 
-Next.js proxies `/api/csrf`, `/api/platform/*`, and `/api/campus-access/*` to `http://127.0.0.1:8080`. Set `BACKEND_URL` before starting development or building to change the upstream origin. The browser sends same-origin cookies, and the request helper fetches a fresh CSRF token before each POST.
+### Campus setup
+
+Visit `/setup` to verify a representative email, submit a request, track its status, and reply to questions. After approval, open the workspace link and sign in separately with the approved email at `/campuses/[campus]`. Signing out of one session leaves the others active.
+
+Next.js proxies `/api/csrf`, `/api/platform/*`, `/api/campus-access/*`, `/api/auth/*`, and `/api/campuses/*` to `http://127.0.0.1:8080`. Set `BACKEND_URL` before starting development or building to change the upstream origin. The browser sends same-origin cookies, and the request helper fetches a fresh CSRF token before each POST.
 
 ### Regenerate the API client
 
@@ -52,5 +56,5 @@ Run `bun run api:generate` with Spring running. Orval reads operations and share
 
 - Make session and data-dependent navigation decisions in server pages before rendering protected UI. Use Next.js `redirect()` for redirects.
 - Import reads for guards from `src/api/generated/server.ts`. Add the required operation IDs to the server target in `orval.config.ts` and run `bun run api:generate` to regenerate both clients.
-- The server transport calls Spring directly with the incoming platform session cookie and caching disabled. Set the same `BACKEND_URL` at build and runtime.
+- The server transport calls Spring directly with the appropriate platform or workspace session cookie and caching disabled. Set the same `BACKEND_URL` at build and runtime.
 - Keep interactive OTP and sign-out mutations in the browser client so Spring can set or clear cookies through the same-origin proxy.

@@ -9,6 +9,7 @@ import in.campus.desk.backend.common.responses.ProblemCode;
 import in.campus.desk.backend.module.auth.dto.CodeRequest;
 import in.campus.desk.backend.module.auth.dto.VerifyRequest;
 import jakarta.servlet.http.Cookie;
+import in.campus.desk.backend.module.campus.service.WorkspaceService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -39,6 +40,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {CampusAuthController.class, CsrfController.class}, properties = "campusdesk.platform.secure-cookie=true")
 @Import(SecurityConfig.class)
 class CampusAuthControllerTest {
+    @MockitoBean
+    private WorkspaceService workspace;
+
     @MockitoBean
     private AuthService platformAuth;
 

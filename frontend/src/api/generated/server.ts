@@ -9,6 +9,76 @@ export interface SessionResponse {
   email?: string;
 }
 
+export type WorkspaceRole = typeof WorkspaceRole[keyof typeof WorkspaceRole];
+
+
+export const WorkspaceRole = {
+  CAMPUS_ADMIN: 'CAMPUS_ADMIN',
+  CAMPUS_STAFF: 'CAMPUS_STAFF',
+} as const;
+
+export interface Workspace {
+  id?: string;
+  name?: string;
+  location?: string;
+  email?: string;
+  role?: WorkspaceRole;
+}
+
+/**
+ * Stable CampusDesk error code
+ */
+export type ProblemResponseCode = typeof ProblemResponseCode[keyof typeof ProblemResponseCode];
+
+
+export const ProblemResponseCode = {
+  BAD_REQUEST: 'BAD_REQUEST',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  FORBIDDEN: 'FORBIDDEN',
+  RESOURCE_NOT_FOUND: 'RESOURCE_NOT_FOUND',
+  METHOD_NOT_ALLOWED: 'METHOD_NOT_ALLOWED',
+  NOT_ACCEPTABLE: 'NOT_ACCEPTABLE',
+  CONFLICT: 'CONFLICT',
+  CONTENT_TOO_LARGE: 'CONTENT_TOO_LARGE',
+  UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
+  TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
+  INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
+  NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
+  SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
+  HTTP_ERROR: 'HTTP_ERROR',
+} as const;
+
+/**
+ * A general API error.
+ */
+export interface ProblemResponse {
+  /** Short summary of the problem */
+  title: string;
+  /** HTTP status code */
+  status: number;
+  /** Explanation of this occurrence */
+  detail: string;
+  /** Request path without query parameters */
+  instance: string;
+  /** Stable CampusDesk error code */
+  code: ProblemResponseCode;
+}
+
+/**
+ * The required session cookie is missing, invalid, expired or revoked.
+ */
+export type SessionProblemResponse = ProblemResponse;
+
+/**
+ * An unexpected server error prevented the request from completing.
+ */
+export type InternalServerProblemResponse = ProblemResponse;
+
+/**
+ * The CSRF token is missing or invalid, or the caller lacks permission.
+ */
+export type ForbiddenProblemResponse = ProblemResponse;
+
 export const getSessionUrl = () => {
 
 
@@ -23,6 +93,30 @@ export const getSessionUrl = () => {
 export const session = async ( options?: Parameters<typeof serverRequest>[1]): Promise<SessionResponse> => {
 
   return serverRequest<SessionResponse>(getSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getOpenWorkspaceUrl = (campus: string,) => {
+
+
+
+
+  return `/api/campuses/${campus}`
+}
+
+/**
+ * @summary Open a campus workspace by slug
+ */
+export const openWorkspace = async (campus: string, options?: Parameters<typeof serverRequest>[1]): Promise<Workspace> => {
+
+  return serverRequest<Workspace>(getOpenWorkspaceUrl(campus),
   {
     ...options,
     method: 'GET'

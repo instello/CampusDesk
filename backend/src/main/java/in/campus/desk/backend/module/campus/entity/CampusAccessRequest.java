@@ -53,7 +53,10 @@ public class CampusAccessRequest {
     @Builder.Default
     private Status status = Status.PENDING_REVIEW;
 
+    @Column(columnDefinition = "text")
     private String rejectedReason;
+
+    private Instant decidedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "approved_campus_id")

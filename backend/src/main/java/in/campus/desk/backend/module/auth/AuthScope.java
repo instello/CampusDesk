@@ -2,6 +2,7 @@ package in.campus.desk.backend.module.auth;
 
 public enum AuthScope {
     PLATFORM("platform-auth", "platform-admin", "adminVersion"),
+    WORKSPACE("workspace-auth", "member", "version"),
     CAMPUS_SETUP("campus-setup-auth", "campus-setup", "version");
 
     final String prefix;

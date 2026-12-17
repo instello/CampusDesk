@@ -24,14 +24,32 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BadRequestProblemResponse,
+  CampusAccessRequestList,
+  CampusAccessRequestResponse,
+  ClarificationReplyRequest,
   CodeRequest,
   CodeResponse,
   CsrfResponse,
+  DecisionRequest,
+  DecisionResult,
+  ForbiddenProblemResponse,
+  InternalServerProblemResponse,
+  ListReviewsParams,
+  ProblemResponse,
+  RateLimitProblemResponse,
+  ReviewDetail,
+  ReviewQueue,
+  SessionProblemResponse,
   SessionResponse,
-  VerifyRequest
+  SignInCodeProblemResponse,
+  SubmitCampusAccessRequest,
+  UnsupportedMediaTypeProblemResponse,
+  VerifyRequest,
+  Workspace
 } from './models';
 
-import { request } from '../request';
+import { apiRequest } from '../request';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
@@ -71,6 +89,79 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getDecideReviewUrl = (request: string,) => {
+
+
+
+
+  return `/api/platform/campus-access/requests/${request}/decision`
+}
+
+/**
+ * @summary Approve, decline or request information
+ */
+export const decideReview = async (request: string,
+    decisionRequest: DecisionRequest, options?: Parameters<typeof apiRequest>[1]): Promise<DecisionResult> => {
+
+  return apiRequest<DecisionResult>(getDecideReviewUrl(request),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(decisionRequest)
+  }
+);}
+
+
+
+
+
+export const getDecideReviewMutationKey = () => ['decideReview'] as const;
+
+export const getDecideReviewMutationOptions = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideReview>>, TError,DecideReviewMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideReview>>, TError,DecideReviewMutationVariables, TContext> => {
+
+const mutationKey = getDecideReviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideReview>>, DecideReviewMutationVariables> = (props) => {
+          const {request,data} = props ?? {};
+
+          return  decideReview(request,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideReviewMutationResult = NonNullable<Awaited<ReturnType<typeof decideReview>>>
+    export type DecideReviewMutationBody = DecisionRequest
+    export type DecideReviewMutationError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse
+    export type DecideReviewMutationVariables = {request: string;data: DecisionRequest}
+
+    /** @summary Approve, decline or request information */
+export const useDecideReview = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideReview>>, TError,DecideReviewMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof decideReview>>,
+        TError,
+        DecideReviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecideReviewMutationOptions(options), queryClient);
+    }
+
 export const getVerifyUrl = () => {
 
 
@@ -82,9 +173,9 @@ export const getVerifyUrl = () => {
 /**
  * @summary Verify a platform sign-in code
  */
-export const verify = async (verifyRequest: VerifyRequest, options?: Parameters<typeof request>[1]): Promise<void> => {
+export const verify = async (verifyRequest: VerifyRequest, options?: Parameters<typeof apiRequest>[1]): Promise<void> => {
 
-  return request<void>(getVerifyUrl(),
+  return apiRequest<void>(getVerifyUrl(),
   {
     ...options,
     method: 'POST',
@@ -99,8 +190,8 @@ export const verify = async (verifyRequest: VerifyRequest, options?: Parameters<
 
 export const getVerifyMutationKey = () => ['verify'] as const;
 
-export const getVerifyMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verify>>, TError,VerifyMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+export const getVerifyMutationOptions = <TError = BadRequestProblemResponse | SignInCodeProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verify>>, TError,VerifyMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof verify>>, TError,VerifyMutationVariables, TContext> => {
 
 const mutationKey = getVerifyMutationKey();
@@ -128,12 +219,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type VerifyMutationResult = NonNullable<Awaited<ReturnType<typeof verify>>>
     export type VerifyMutationBody = VerifyRequest
-    export type VerifyMutationError = unknown
+    export type VerifyMutationError = BadRequestProblemResponse | SignInCodeProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse
     export type VerifyMutationVariables = {data: VerifyRequest}
 
     /** @summary Verify a platform sign-in code */
-export const useVerify = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verify>>, TError,VerifyMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+export const useVerify = <TError = BadRequestProblemResponse | SignInCodeProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verify>>, TError,VerifyMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof verify>>,
         TError,
@@ -154,9 +245,9 @@ export const getSignOutUrl = () => {
 /**
  * @summary Sign out of the current session
  */
-export const signOut = async ( options?: Parameters<typeof request>[1]): Promise<void> => {
+export const signOut = async ( options?: Parameters<typeof apiRequest>[1]): Promise<void> => {
 
-  return request<void>(getSignOutUrl(),
+  return apiRequest<void>(getSignOutUrl(),
   {
     ...options,
     method: 'POST'
@@ -171,8 +262,8 @@ export const signOut = async ( options?: Parameters<typeof request>[1]): Promise
 
 export const getSignOutMutationKey = () => ['signOut'] as const;
 
-export const getSignOutMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOut>>, TError,void, TContext>, request?: SecondParameter<typeof request>}
+export const getSignOutMutationOptions = <TError = ForbiddenProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOut>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof signOut>>, TError,void, TContext> => {
 
 const mutationKey = getSignOutMutationKey();
@@ -200,12 +291,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SignOutMutationResult = NonNullable<Awaited<ReturnType<typeof signOut>>>
 
-    export type SignOutMutationError = unknown
+    export type SignOutMutationError = ForbiddenProblemResponse | InternalServerProblemResponse
 
 
     /** @summary Sign out of the current session */
-export const useSignOut = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOut>>, TError,void, TContext>, request?: SecondParameter<typeof request>}
+export const useSignOut = <TError = ForbiddenProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOut>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof signOut>>,
         TError,
@@ -226,9 +317,9 @@ export const getRequestCodeUrl = () => {
 /**
  * @summary Request a platform sign-in code
  */
-export const requestCode = async (codeRequest: CodeRequest, options?: Parameters<typeof request>[1]): Promise<void> => {
+export const requestCode = async (codeRequest: CodeRequest, options?: Parameters<typeof apiRequest>[1]): Promise<void> => {
 
-  return request<void>(getRequestCodeUrl(),
+  return apiRequest<void>(getRequestCodeUrl(),
   {
     ...options,
     method: 'POST',
@@ -243,8 +334,8 @@ export const requestCode = async (codeRequest: CodeRequest, options?: Parameters
 
 export const getRequestCodeMutationKey = () => ['requestCode'] as const;
 
-export const getRequestCodeMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCode>>, TError,RequestCodeMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+export const getRequestCodeMutationOptions = <TError = BadRequestProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCode>>, TError,RequestCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
 ): UseMutationOptions<Awaited<ReturnType<typeof requestCode>>, TError,RequestCodeMutationVariables, TContext> => {
 
 const mutationKey = getRequestCodeMutationKey();
@@ -272,12 +363,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RequestCodeMutationResult = NonNullable<Awaited<ReturnType<typeof requestCode>>>
     export type RequestCodeMutationBody = CodeRequest
-    export type RequestCodeMutationError = unknown
+    export type RequestCodeMutationError = BadRequestProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse
     export type RequestCodeMutationVariables = {data: CodeRequest}
 
     /** @summary Request a platform sign-in code */
-export const useRequestCode = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCode>>, TError,RequestCodeMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+export const useRequestCode = <TError = BadRequestProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCode>>, TError,RequestCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof requestCode>>,
         TError,
@@ -287,7 +378,262 @@ export const useRequestCode = <TError = unknown,
       return useMutation(getRequestCodeMutationOptions(options), queryClient);
     }
 
-export const getVerify1Url = () => {
+export const getListMyRequestsUrl = () => {
+
+
+
+
+  return `/api/campus-access/requests`
+}
+
+/**
+ * @summary List my campus access requests
+ */
+export const listMyRequests = async ( options?: Parameters<typeof apiRequest>[1]): Promise<CampusAccessRequestList> => {
+
+  return apiRequest<CampusAccessRequestList>(getListMyRequestsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyRequestsQueryKey = () => {
+    const queryKey = [
+    `/api/campus-access/requests`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listMyRequests>>, SessionProblemResponse | InternalServerProblemResponse>;
+    }
+
+
+export const getListMyRequestsQueryOptions = <TData = Awaited<ReturnType<typeof listMyRequests>>, TError = SessionProblemResponse | InternalServerProblemResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyRequests>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyRequestsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyRequests>>> = ({ signal }) => listMyRequests({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyRequests>>, TError> }
+}
+
+export type ListMyRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyRequests>>>
+export type ListMyRequestsQueryError = SessionProblemResponse | InternalServerProblemResponse
+
+
+/** @summary List my campus access requests */
+export function useListMyRequests<TData = Awaited<ReturnType<typeof listMyRequests>>, TError = SessionProblemResponse | InternalServerProblemResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyRequests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listMyRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyRequests>>, TError> }
+/** @summary List my campus access requests */
+export function useListMyRequests<TData = Awaited<ReturnType<typeof listMyRequests>>, TError = SessionProblemResponse | InternalServerProblemResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyRequests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listMyRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyRequests>>, TError> }
+/** @summary List my campus access requests */
+export function useListMyRequests<TData = Awaited<ReturnType<typeof listMyRequests>>, TError = SessionProblemResponse | InternalServerProblemResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyRequests>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyRequests>>, TError> }
+/** @summary List my campus access requests */
+export function useListMyRequests<TData = Awaited<ReturnType<typeof listMyRequests>>, TError = SessionProblemResponse | InternalServerProblemResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyRequests>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyRequests>>, TError> } {
+
+  const queryOptions = getListMyRequestsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyRequests>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSubmitUrl = () => {
+
+
+
+
+  return `/api/campus-access/requests`
+}
+
+/**
+ * Creates one request per verified setup email. Valid retries return the original request unchanged.
+ * @summary Submit a campus access request
+ */
+export const submit = async (submitCampusAccessRequest: SubmitCampusAccessRequest, options?: Parameters<typeof apiRequest>[1]): Promise<CampusAccessRequestResponse> => {
+
+  return apiRequest<CampusAccessRequestResponse>(getSubmitUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(submitCampusAccessRequest)
+  }
+);}
+
+
+
+
+
+export const getSubmitMutationKey = () => ['submit'] as const;
+
+export const getSubmitMutationOptions = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submit>>, TError,SubmitMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof submit>>, TError,SubmitMutationVariables, TContext> => {
+
+const mutationKey = getSubmitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submit>>, SubmitMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  submit(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitMutationResult = NonNullable<Awaited<ReturnType<typeof submit>>>
+    export type SubmitMutationBody = SubmitCampusAccessRequest
+    export type SubmitMutationError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse
+    export type SubmitMutationVariables = {data: SubmitCampusAccessRequest}
+
+    /**
+ * Creates one request per verified setup email. Valid retries return the original request unchanged.
+ * @summary Submit a campus access request
+ */
+export const useSubmit = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submit>>, TError,SubmitMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submit>>,
+        TError,
+        SubmitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitMutationOptions(options), queryClient);
+    }
+
+export const getReplyToClarificationUrl = (request: string,) => {
+
+
+
+
+  return `/api/campus-access/requests/${request}/reply`
+}
+
+/**
+ * Answers the open question on the signed-in representative’s request and returns it to review.
+ * @summary Reply to a campus access clarification
+ */
+export const replyToClarification = async (request: string,
+    clarificationReplyRequest: ClarificationReplyRequest, options?: Parameters<typeof apiRequest>[1]): Promise<CampusAccessRequestResponse> => {
+
+  return apiRequest<CampusAccessRequestResponse>(getReplyToClarificationUrl(request),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(clarificationReplyRequest)
+  }
+);}
+
+
+
+
+
+export const getReplyToClarificationMutationKey = () => ['replyToClarification'] as const;
+
+export const getReplyToClarificationMutationOptions = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replyToClarification>>, TError,ReplyToClarificationMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof replyToClarification>>, TError,ReplyToClarificationMutationVariables, TContext> => {
+
+const mutationKey = getReplyToClarificationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replyToClarification>>, ReplyToClarificationMutationVariables> = (props) => {
+          const {request,data} = props ?? {};
+
+          return  replyToClarification(request,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplyToClarificationMutationResult = NonNullable<Awaited<ReturnType<typeof replyToClarification>>>
+    export type ReplyToClarificationMutationBody = ClarificationReplyRequest
+    export type ReplyToClarificationMutationError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse
+    export type ReplyToClarificationMutationVariables = {request: string;data: ClarificationReplyRequest}
+
+    /**
+ * Answers the open question on the signed-in representative’s request and returns it to review.
+ * @summary Reply to a campus access clarification
+ */
+export const useReplyToClarification = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replyToClarification>>, TError,ReplyToClarificationMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof replyToClarification>>,
+        TError,
+        ReplyToClarificationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReplyToClarificationMutationOptions(options), queryClient);
+    }
+
+export const getVerifyCampusCodeUrl = () => {
 
 
 
@@ -298,9 +644,9 @@ export const getVerify1Url = () => {
 /**
  * @summary Verify a campus setup code
  */
-export const verify1 = async (verifyRequest: VerifyRequest, options?: Parameters<typeof request>[1]): Promise<void> => {
+export const verifyCampusCode = async (verifyRequest: VerifyRequest, options?: Parameters<typeof apiRequest>[1]): Promise<void> => {
 
-  return request<void>(getVerify1Url(),
+  return apiRequest<void>(getVerifyCampusCodeUrl(),
   {
     ...options,
     method: 'POST',
@@ -313,13 +659,13 @@ export const verify1 = async (verifyRequest: VerifyRequest, options?: Parameters
 
 
 
-export const getVerify1MutationKey = () => ['verify1'] as const;
+export const getVerifyCampusCodeMutationKey = () => ['verifyCampusCode'] as const;
 
-export const getVerify1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verify1>>, TError,Verify1MutationVariables, TContext>, request?: SecondParameter<typeof request>}
-): UseMutationOptions<Awaited<ReturnType<typeof verify1>>, TError,Verify1MutationVariables, TContext> => {
+export const getVerifyCampusCodeMutationOptions = <TError = BadRequestProblemResponse | SignInCodeProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyCampusCode>>, TError,VerifyCampusCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyCampusCode>>, TError,VerifyCampusCodeMutationVariables, TContext> => {
 
-const mutationKey = getVerify1MutationKey();
+const mutationKey = getVerifyCampusCodeMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -329,10 +675,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verify1>>, Verify1MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyCampusCode>>, VerifyCampusCodeMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  verify1(data,requestOptions)
+          return  verifyCampusCode(data,requestOptions)
         }
 
 
@@ -342,24 +688,24 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Verify1MutationResult = NonNullable<Awaited<ReturnType<typeof verify1>>>
-    export type Verify1MutationBody = VerifyRequest
-    export type Verify1MutationError = unknown
-    export type Verify1MutationVariables = {data: VerifyRequest}
+    export type VerifyCampusCodeMutationResult = NonNullable<Awaited<ReturnType<typeof verifyCampusCode>>>
+    export type VerifyCampusCodeMutationBody = VerifyRequest
+    export type VerifyCampusCodeMutationError = BadRequestProblemResponse | SignInCodeProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse
+    export type VerifyCampusCodeMutationVariables = {data: VerifyRequest}
 
     /** @summary Verify a campus setup code */
-export const useVerify1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verify1>>, TError,Verify1MutationVariables, TContext>, request?: SecondParameter<typeof request>}
+export const useVerifyCampusCode = <TError = BadRequestProblemResponse | SignInCodeProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyCampusCode>>, TError,VerifyCampusCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof verify1>>,
+        Awaited<ReturnType<typeof verifyCampusCode>>,
         TError,
-        Verify1MutationVariables,
+        VerifyCampusCodeMutationVariables,
         TContext
       > => {
-      return useMutation(getVerify1MutationOptions(options), queryClient);
+      return useMutation(getVerifyCampusCodeMutationOptions(options), queryClient);
     }
 
-export const getSignOut1Url = () => {
+export const getSignOutCampusUrl = () => {
 
 
 
@@ -370,9 +716,9 @@ export const getSignOut1Url = () => {
 /**
  * @summary Sign out of campus setup
  */
-export const signOut1 = async ( options?: Parameters<typeof request>[1]): Promise<void> => {
+export const signOutCampus = async ( options?: Parameters<typeof apiRequest>[1]): Promise<void> => {
 
-  return request<void>(getSignOut1Url(),
+  return apiRequest<void>(getSignOutCampusUrl(),
   {
     ...options,
     method: 'POST'
@@ -385,13 +731,13 @@ export const signOut1 = async ( options?: Parameters<typeof request>[1]): Promis
 
 
 
-export const getSignOut1MutationKey = () => ['signOut1'] as const;
+export const getSignOutCampusMutationKey = () => ['signOutCampus'] as const;
 
-export const getSignOut1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOut1>>, TError,void, TContext>, request?: SecondParameter<typeof request>}
-): UseMutationOptions<Awaited<ReturnType<typeof signOut1>>, TError,void, TContext> => {
+export const getSignOutCampusMutationOptions = <TError = ForbiddenProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOutCampus>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof signOutCampus>>, TError,void, TContext> => {
 
-const mutationKey = getSignOut1MutationKey();
+const mutationKey = getSignOutCampusMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -401,10 +747,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signOut1>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signOutCampus>>, void> = () => {
 
 
-          return  signOut1(requestOptions)
+          return  signOutCampus(requestOptions)
         }
 
 
@@ -414,24 +760,24 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type SignOut1MutationResult = NonNullable<Awaited<ReturnType<typeof signOut1>>>
+    export type SignOutCampusMutationResult = NonNullable<Awaited<ReturnType<typeof signOutCampus>>>
 
-    export type SignOut1MutationError = unknown
+    export type SignOutCampusMutationError = ForbiddenProblemResponse | InternalServerProblemResponse
 
 
     /** @summary Sign out of campus setup */
-export const useSignOut1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOut1>>, TError,void, TContext>, request?: SecondParameter<typeof request>}
+export const useSignOutCampus = <TError = ForbiddenProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOutCampus>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof signOut1>>,
+        Awaited<ReturnType<typeof signOutCampus>>,
         TError,
         void,
         TContext
       > => {
-      return useMutation(getSignOut1MutationOptions(options), queryClient);
+      return useMutation(getSignOutCampusMutationOptions(options), queryClient);
     }
 
-export const getRequestCode1Url = () => {
+export const getRequestCampusCodeUrl = () => {
 
 
 
@@ -442,9 +788,9 @@ export const getRequestCode1Url = () => {
 /**
  * @summary Request a campus setup code
  */
-export const requestCode1 = async (codeRequest: CodeRequest, options?: Parameters<typeof request>[1]): Promise<CodeResponse> => {
+export const requestCampusCode = async (codeRequest: CodeRequest, options?: Parameters<typeof apiRequest>[1]): Promise<CodeResponse> => {
 
-  return request<CodeResponse>(getRequestCode1Url(),
+  return apiRequest<CodeResponse>(getRequestCampusCodeUrl(),
   {
     ...options,
     method: 'POST',
@@ -457,13 +803,13 @@ export const requestCode1 = async (codeRequest: CodeRequest, options?: Parameter
 
 
 
-export const getRequestCode1MutationKey = () => ['requestCode1'] as const;
+export const getRequestCampusCodeMutationKey = () => ['requestCampusCode'] as const;
 
-export const getRequestCode1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCode1>>, TError,RequestCode1MutationVariables, TContext>, request?: SecondParameter<typeof request>}
-): UseMutationOptions<Awaited<ReturnType<typeof requestCode1>>, TError,RequestCode1MutationVariables, TContext> => {
+export const getRequestCampusCodeMutationOptions = <TError = BadRequestProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCampusCode>>, TError,RequestCampusCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestCampusCode>>, TError,RequestCampusCodeMutationVariables, TContext> => {
 
-const mutationKey = getRequestCode1MutationKey();
+const mutationKey = getRequestCampusCodeMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -473,10 +819,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestCode1>>, RequestCode1MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestCampusCode>>, RequestCampusCodeMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  requestCode1(data,requestOptions)
+          return  requestCampusCode(data,requestOptions)
         }
 
 
@@ -486,22 +832,449 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type RequestCode1MutationResult = NonNullable<Awaited<ReturnType<typeof requestCode1>>>
-    export type RequestCode1MutationBody = CodeRequest
-    export type RequestCode1MutationError = unknown
-    export type RequestCode1MutationVariables = {data: CodeRequest}
+    export type RequestCampusCodeMutationResult = NonNullable<Awaited<ReturnType<typeof requestCampusCode>>>
+    export type RequestCampusCodeMutationBody = CodeRequest
+    export type RequestCampusCodeMutationError = BadRequestProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse
+    export type RequestCampusCodeMutationVariables = {data: CodeRequest}
 
     /** @summary Request a campus setup code */
-export const useRequestCode1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCode1>>, TError,RequestCode1MutationVariables, TContext>, request?: SecondParameter<typeof request>}
+export const useRequestCampusCode = <TError = BadRequestProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCampusCode>>, TError,RequestCampusCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof requestCode1>>,
+        Awaited<ReturnType<typeof requestCampusCode>>,
         TError,
-        RequestCode1MutationVariables,
+        RequestCampusCodeMutationVariables,
         TContext
       > => {
-      return useMutation(getRequestCode1MutationOptions(options), queryClient);
+      return useMutation(getRequestCampusCodeMutationOptions(options), queryClient);
     }
+
+export const getVerifyMemberCodeUrl = () => {
+
+
+
+
+  return `/api/auth/verify`
+}
+
+/**
+ * @summary Verify a campus member sign-in code
+ */
+export const verifyMemberCode = async (verifyRequest: VerifyRequest, options?: Parameters<typeof apiRequest>[1]): Promise<void> => {
+
+  return apiRequest<void>(getVerifyMemberCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(verifyRequest)
+  }
+);}
+
+
+
+
+
+export const getVerifyMemberCodeMutationKey = () => ['verifyMemberCode'] as const;
+
+export const getVerifyMemberCodeMutationOptions = <TError = BadRequestProblemResponse | SignInCodeProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyMemberCode>>, TError,VerifyMemberCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyMemberCode>>, TError,VerifyMemberCodeMutationVariables, TContext> => {
+
+const mutationKey = getVerifyMemberCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyMemberCode>>, VerifyMemberCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyMemberCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyMemberCodeMutationResult = NonNullable<Awaited<ReturnType<typeof verifyMemberCode>>>
+    export type VerifyMemberCodeMutationBody = VerifyRequest
+    export type VerifyMemberCodeMutationError = BadRequestProblemResponse | SignInCodeProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse
+    export type VerifyMemberCodeMutationVariables = {data: VerifyRequest}
+
+    /** @summary Verify a campus member sign-in code */
+export const useVerifyMemberCode = <TError = BadRequestProblemResponse | SignInCodeProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyMemberCode>>, TError,VerifyMemberCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyMemberCode>>,
+        TError,
+        VerifyMemberCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyMemberCodeMutationOptions(options), queryClient);
+    }
+
+export const getSignOutMemberUrl = () => {
+
+
+
+
+  return `/api/auth/sign-out`
+}
+
+/**
+ * @summary Sign out of the campus workspace
+ */
+export const signOutMember = async ( options?: Parameters<typeof apiRequest>[1]): Promise<void> => {
+
+  return apiRequest<void>(getSignOutMemberUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSignOutMemberMutationKey = () => ['signOutMember'] as const;
+
+export const getSignOutMemberMutationOptions = <TError = ForbiddenProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOutMember>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof signOutMember>>, TError,void, TContext> => {
+
+const mutationKey = getSignOutMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signOutMember>>, void> = () => {
+
+
+          return  signOutMember(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SignOutMemberMutationResult = NonNullable<Awaited<ReturnType<typeof signOutMember>>>
+
+    export type SignOutMemberMutationError = ForbiddenProblemResponse | InternalServerProblemResponse
+
+
+    /** @summary Sign out of the campus workspace */
+export const useSignOutMember = <TError = ForbiddenProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOutMember>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof signOutMember>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSignOutMemberMutationOptions(options), queryClient);
+    }
+
+export const getRequestMemberCodeUrl = () => {
+
+
+
+
+  return `/api/auth/code`
+}
+
+/**
+ * @summary Request a campus member sign-in code
+ */
+export const requestMemberCode = async (codeRequest: CodeRequest, options?: Parameters<typeof apiRequest>[1]): Promise<CodeResponse> => {
+
+  return apiRequest<CodeResponse>(getRequestMemberCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(codeRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestMemberCodeMutationKey = () => ['requestMemberCode'] as const;
+
+export const getRequestMemberCodeMutationOptions = <TError = BadRequestProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMemberCode>>, TError,RequestMemberCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestMemberCode>>, TError,RequestMemberCodeMutationVariables, TContext> => {
+
+const mutationKey = getRequestMemberCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestMemberCode>>, RequestMemberCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestMemberCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestMemberCodeMutationResult = NonNullable<Awaited<ReturnType<typeof requestMemberCode>>>
+    export type RequestMemberCodeMutationBody = CodeRequest
+    export type RequestMemberCodeMutationError = BadRequestProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse
+    export type RequestMemberCodeMutationVariables = {data: CodeRequest}
+
+    /** @summary Request a campus member sign-in code */
+export const useRequestMemberCode = <TError = BadRequestProblemResponse | ForbiddenProblemResponse | UnsupportedMediaTypeProblemResponse | RateLimitProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMemberCode>>, TError,RequestMemberCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestMemberCode>>,
+        TError,
+        RequestMemberCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestMemberCodeMutationOptions(options), queryClient);
+    }
+
+export const getListReviewsUrl = (params?: ListReviewsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/platform/campus-access/requests?${stringifiedParams}` : `/api/platform/campus-access/requests`
+}
+
+/**
+ * @summary List campus setup requests by status
+ */
+export const listReviews = async (params?: ListReviewsParams, options?: Parameters<typeof apiRequest>[1]): Promise<ReviewQueue> => {
+
+  return apiRequest<ReviewQueue>(getListReviewsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReviewsQueryKey = (params?: ListReviewsParams,) => {
+    const queryKey = [
+    `/api/platform/campus-access/requests`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listReviews>>, BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>;
+    }
+
+
+export const getListReviewsQueryOptions = <TData = Awaited<ReturnType<typeof listReviews>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>(params?: ListReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviews>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReviewsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReviews>>> = ({ signal }) => listReviews(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReviews>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReviews>>, TError> }
+}
+
+export type ListReviewsQueryResult = NonNullable<Awaited<ReturnType<typeof listReviews>>>
+export type ListReviewsQueryError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse
+
+
+/** @summary List campus setup requests by status */
+export function useListReviews<TData = Awaited<ReturnType<typeof listReviews>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>(
+ params: undefined |  ListReviewsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviews>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReviews>>, TError> }
+/** @summary List campus setup requests by status */
+export function useListReviews<TData = Awaited<ReturnType<typeof listReviews>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>(
+ params?: ListReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviews>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReviews>>, TError> }
+/** @summary List campus setup requests by status */
+export function useListReviews<TData = Awaited<ReturnType<typeof listReviews>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>(
+ params?: ListReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviews>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReviews>>, TError> }
+/** @summary List campus setup requests by status */
+export function useListReviews<TData = Awaited<ReturnType<typeof listReviews>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>(
+ params?: ListReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviews>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReviews>>, TError> } {
+
+  const queryOptions = getListReviewsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReviews>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetReviewUrl = (request: string,) => {
+
+
+
+
+  return `/api/platform/campus-access/requests/${request}`
+}
+
+/**
+ * @summary Review a campus setup request
+ */
+export const getReview = async (request: string, options?: Parameters<typeof apiRequest>[1]): Promise<ReviewDetail> => {
+
+  return apiRequest<ReviewDetail>(getGetReviewUrl(request),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReviewQueryKey = (request: string,) => {
+    const queryKey = [
+    `/api/platform/campus-access/requests/${request}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getReview>>, SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>;
+    }
+
+
+export const getGetReviewQueryOptions = <TData = Awaited<ReturnType<typeof getReview>>, TError = SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>(request: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReview>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReviewQueryKey(request);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReview>>> = ({ signal }) => getReview(request, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: request !== null && request !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReview>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReview>>, TError> }
+}
+
+export type GetReviewQueryResult = NonNullable<Awaited<ReturnType<typeof getReview>>>
+export type GetReviewQueryError = SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse
+
+
+/** @summary Review a campus setup request */
+export function useGetReview<TData = Awaited<ReturnType<typeof getReview>>, TError = SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>(
+ request: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReview>>,
+          TError,
+          Awaited<ReturnType<typeof getReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReview>>, TError> }
+/** @summary Review a campus setup request */
+export function useGetReview<TData = Awaited<ReturnType<typeof getReview>>, TError = SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>(
+ request: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReview>>,
+          TError,
+          Awaited<ReturnType<typeof getReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReview>>, TError> }
+/** @summary Review a campus setup request */
+export function useGetReview<TData = Awaited<ReturnType<typeof getReview>>, TError = SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>(
+ request: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReview>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReview>>, TError> }
+/** @summary Review a campus setup request */
+export function useGetReview<TData = Awaited<ReturnType<typeof getReview>>, TError = SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>(
+ request: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReview>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReview>>, TError> } {
+
+  const queryOptions = getGetReviewQueryOptions(request,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReview>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getSessionUrl = () => {
 
@@ -514,9 +1287,9 @@ export const getSessionUrl = () => {
 /**
  * @summary Get the current platform admin session
  */
-export const session = async ( options?: Parameters<typeof request>[1]): Promise<SessionResponse> => {
+export const session = async ( options?: Parameters<typeof apiRequest>[1]): Promise<SessionResponse> => {
 
-  return request<SessionResponse>(getSessionUrl(),
+  return apiRequest<SessionResponse>(getSessionUrl(),
   {
     ...options,
     method: 'GET'
@@ -533,11 +1306,11 @@ export const getSessionQueryKey = () => {
     const queryKey = [
     `/api/platform/auth/session`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof session>>, unknown>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof session>>, SessionProblemResponse | InternalServerProblemResponse>;
     }
 
 
-export const getSessionQueryOptions = <TData = Awaited<ReturnType<typeof session>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof session>>, TError, TData>>, request?: SecondParameter<typeof request>}
+export const getSessionQueryOptions = <TData = Awaited<ReturnType<typeof session>>, TError = SessionProblemResponse | InternalServerProblemResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof session>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -556,39 +1329,39 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type SessionQueryResult = NonNullable<Awaited<ReturnType<typeof session>>>
-export type SessionQueryError = unknown
+export type SessionQueryError = SessionProblemResponse | InternalServerProblemResponse
 
 
 /** @summary Get the current platform admin session */
-export function useSession<TData = Awaited<ReturnType<typeof session>>, TError = unknown>(
+export function useSession<TData = Awaited<ReturnType<typeof session>>, TError = SessionProblemResponse | InternalServerProblemResponse>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof session>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof session>>,
           TError,
           Awaited<ReturnType<typeof session>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof request>}
+      >, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof session>>, TError> }
 /** @summary Get the current platform admin session */
-export function useSession<TData = Awaited<ReturnType<typeof session>>, TError = unknown>(
+export function useSession<TData = Awaited<ReturnType<typeof session>>, TError = SessionProblemResponse | InternalServerProblemResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof session>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof session>>,
           TError,
           Awaited<ReturnType<typeof session>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof request>}
+      >, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof session>>, TError> }
 /** @summary Get the current platform admin session */
-export function useSession<TData = Awaited<ReturnType<typeof session>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof session>>, TError, TData>>, request?: SecondParameter<typeof request>}
+export function useSession<TData = Awaited<ReturnType<typeof session>>, TError = SessionProblemResponse | InternalServerProblemResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof session>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof session>>, TError> }
 /** @summary Get the current platform admin session */
-export function useSession<TData = Awaited<ReturnType<typeof session>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof session>>, TError, TData>>, request?: SecondParameter<typeof request>}
+export function useSession<TData = Awaited<ReturnType<typeof session>>, TError = SessionProblemResponse | InternalServerProblemResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof session>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof session>>, TError> } {
 
@@ -617,9 +1390,9 @@ export const getCsrfUrl = () => {
  * Send the returned token as X-XSRF-TOKEN with the XSRF-TOKEN cookie.
  * @summary Get a CSRF token
  */
-export const csrf = async ( options?: Parameters<typeof request>[1]): Promise<CsrfResponse> => {
+export const csrf = async ( options?: Parameters<typeof apiRequest>[1]): Promise<CsrfResponse> => {
 
-  return request<CsrfResponse>(getCsrfUrl(),
+  return apiRequest<CsrfResponse>(getCsrfUrl(),
   {
     ...options,
     method: 'GET'
@@ -636,11 +1409,11 @@ export const getCsrfQueryKey = () => {
     const queryKey = [
     `/api/csrf`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof csrf>>, unknown>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof csrf>>, InternalServerProblemResponse>;
     }
 
 
-export const getCsrfQueryOptions = <TData = Awaited<ReturnType<typeof csrf>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof request>}
+export const getCsrfQueryOptions = <TData = Awaited<ReturnType<typeof csrf>>, TError = InternalServerProblemResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -659,57 +1432,159 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type CsrfQueryResult = NonNullable<Awaited<ReturnType<typeof csrf>>>
-export type CsrfQueryError = unknown
+export type CsrfQueryError = InternalServerProblemResponse
 
 
 /**
  * Send the returned token as X-XSRF-TOKEN with the XSRF-TOKEN cookie.
  * @summary Get a CSRF token
  */
-export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = unknown>(
+export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = InternalServerProblemResponse>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof csrf>>,
           TError,
           Awaited<ReturnType<typeof csrf>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof request>}
+      >, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof csrf>>, TError> }
 /**
  * Send the returned token as X-XSRF-TOKEN with the XSRF-TOKEN cookie.
  * @summary Get a CSRF token
  */
-export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = unknown>(
+export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = InternalServerProblemResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof csrf>>,
           TError,
           Awaited<ReturnType<typeof csrf>>
         > , 'initialData'
-      >, request?: SecondParameter<typeof request>}
+      >, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof csrf>>, TError> }
 /**
  * Send the returned token as X-XSRF-TOKEN with the XSRF-TOKEN cookie.
  * @summary Get a CSRF token
  */
-export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof request>}
+export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = InternalServerProblemResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof csrf>>, TError> }
 /**
  * Send the returned token as X-XSRF-TOKEN with the XSRF-TOKEN cookie.
  * @summary Get a CSRF token
  */
-export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof request>}
+export function useCsrf<TData = Awaited<ReturnType<typeof csrf>>, TError = InternalServerProblemResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof csrf>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof csrf>>, TError> } {
 
   const queryOptions = getCsrfQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof csrf>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getOpenWorkspaceUrl = (campus: string,) => {
+
+
+
+
+  return `/api/campuses/${campus}`
+}
+
+/**
+ * @summary Open a campus workspace by slug
+ */
+export const openWorkspace = async (campus: string, options?: Parameters<typeof apiRequest>[1]): Promise<Workspace> => {
+
+  return apiRequest<Workspace>(getOpenWorkspaceUrl(campus),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getOpenWorkspaceQueryKey = (campus: string,) => {
+    const queryKey = [
+    `/api/campuses/${campus}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof openWorkspace>>, SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>;
+    }
+
+
+export const getOpenWorkspaceQueryOptions = <TData = Awaited<ReturnType<typeof openWorkspace>>, TError = SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>(campus: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof openWorkspace>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOpenWorkspaceQueryKey(campus);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof openWorkspace>>> = ({ signal }) => openWorkspace(campus, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: campus !== null && campus !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof openWorkspace>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof openWorkspace>>, TError> }
+}
+
+export type OpenWorkspaceQueryResult = NonNullable<Awaited<ReturnType<typeof openWorkspace>>>
+export type OpenWorkspaceQueryError = SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse
+
+
+/** @summary Open a campus workspace by slug */
+export function useOpenWorkspace<TData = Awaited<ReturnType<typeof openWorkspace>>, TError = SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>(
+ campus: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof openWorkspace>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof openWorkspace>>,
+          TError,
+          Awaited<ReturnType<typeof openWorkspace>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof openWorkspace>>, TError> }
+/** @summary Open a campus workspace by slug */
+export function useOpenWorkspace<TData = Awaited<ReturnType<typeof openWorkspace>>, TError = SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>(
+ campus: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof openWorkspace>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof openWorkspace>>,
+          TError,
+          Awaited<ReturnType<typeof openWorkspace>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof openWorkspace>>, TError> }
+/** @summary Open a campus workspace by slug */
+export function useOpenWorkspace<TData = Awaited<ReturnType<typeof openWorkspace>>, TError = SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>(
+ campus: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof openWorkspace>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof openWorkspace>>, TError> }
+/** @summary Open a campus workspace by slug */
+export function useOpenWorkspace<TData = Awaited<ReturnType<typeof openWorkspace>>, TError = SessionProblemResponse | ForbiddenProblemResponse | InternalServerProblemResponse>(
+ campus: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof openWorkspace>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof openWorkspace>>, TError> } {
+
+  const queryOptions = getOpenWorkspaceQueryOptions(campus,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof openWorkspace>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

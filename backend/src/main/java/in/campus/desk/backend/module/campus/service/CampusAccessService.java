@@ -12,10 +12,8 @@ import in.campus.desk.backend.module.campus.repository.CampusAccountRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Isolation;
-import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -34,8 +32,7 @@ public class CampusAccessService {
     private final CampusAccessRequestRepository requests;
     private final CampusAccessClarificationRepository clarifications;
 
-    @Value("${campusdesk.public-url}")
-    private String publicUrl;
+    private final WorkspaceLinks links;
 
     // Read the status and any open clarification from the same PostgreSQL snapshot.
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -59,9 +56,7 @@ public class CampusAccessService {
             case DECLINED -> item.reason(request.getRejectedReason());
             case APPROVED -> {
                 var campus = request.getApprovedCampus();
-                String url = UriComponentsBuilder.fromUriString(publicUrl)
-                        .pathSegment("campuses", campus.getSlug()).build().encode().toUriString();
-                item.campusId(campus.getId()).campusSlug(campus.getSlug()).workspaceUrl(url);
+                item.campusId(campus.getId()).campusSlug(campus.getSlug()).workspaceUrl(links.forCampus(campus));
             }
         }
         return item.build();

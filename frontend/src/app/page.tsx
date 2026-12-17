@@ -15,6 +15,7 @@ import {
   Wifi,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
@@ -138,7 +139,14 @@ export default function Home() {
             height={64}
             className="-ml-2 w-36 sm:w-48 brand-logo"
           />
-          <div className="ml-auto">
+          <Link
+            href="/setup"
+            className="ml-auto hidden md:flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+          >
+            <Building2 className="size-4" />
+            Set up your campus
+          </Link>
+          <div className="max-md:ml-auto">
             <ThemeToggle />
           </div>
           <Button
@@ -164,6 +172,14 @@ export default function Home() {
         </div>
       </header>
       <main className={`${wrap} py-7 sm:py-9`}>
+        <Link
+          href="/setup"
+          className="mb-5 flex items-center justify-center gap-2 text-sm font-medium text-primary md:hidden"
+        >
+          <Building2 className="size-4" />
+          Set up your campus
+          <ChevronRight className="size-4" />
+        </Link>
         <section className="relative overflow-hidden rounded-2xl bg-linear-to-r from-primary/6 to-primary/14 p-6 sm:p-9">
           <Image
             src="/campus.svg"

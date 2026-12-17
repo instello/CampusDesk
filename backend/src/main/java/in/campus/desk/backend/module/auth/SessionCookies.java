@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import java.time.Duration;
 
 public record SessionCookies(boolean secure) {
+    public static final String WORKSPACE = "session";
     public static final String PLATFORM = "platform_session";
     public static final String CAMPUS_SETUP = "campus_setup_session";
 
@@ -20,7 +21,7 @@ public record SessionCookies(boolean secure) {
 
     private ResponseEntity<Void> response(String name, String value, Duration maxAge) {
         String path = switch (name) {
-            case PLATFORM -> "/";
+            case PLATFORM, WORKSPACE -> "/";
             case CAMPUS_SETUP -> "/api/campus-access";
             default -> throw new IllegalArgumentException("Unknown session cookie");
         };

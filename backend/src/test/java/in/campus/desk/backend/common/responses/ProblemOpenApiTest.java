@@ -1,9 +1,11 @@
 package in.campus.desk.backend.common.responses;
 
 import in.campus.desk.backend.module.campus.repository.CampusAccountRepository;
+import in.campus.desk.backend.module.campus.service.CampusReviewService;
 import in.campus.desk.backend.module.campus.repository.CampusAccessClarificationRepository;
 import in.campus.desk.backend.module.campus.repository.CampusAccessRequestRepository;
 import in.campus.desk.backend.module.platformAuth.PlatformAdminRepository;
+import in.campus.desk.backend.module.campus.service.WorkspaceService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +30,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ProblemOpenApiTest {
 
     @MockitoBean
+    private WorkspaceService workspace;
+
+    @MockitoBean
     private PlatformAdminRepository admins;
+
+    @MockitoBean
+    private CampusReviewService review;
 
     @MockitoBean
     private CampusAccountRepository accounts;
@@ -70,7 +78,7 @@ class ProblemOpenApiTest {
                 }
             }
         }
-        for (String base : new String[]{"/api/platform/auth", "/api/campus-access/auth"}) {
+        for (String base : new String[]{"/api/platform/auth", "/api/campus-access/auth", "/api/auth"}) {
             var code = paths.get(base + "/code").at("/post/responses");
             var verify = paths.get(base + "/verify").at("/post/responses");
             var logout = paths.get(base + "/sign-out").at("/post/responses");

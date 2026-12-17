@@ -2,6 +2,7 @@ package in.campus.desk.backend.module.campus;
 
 import in.campus.desk.backend.module.auth.SessionCookies;
 import in.campus.desk.backend.module.auth.dto.CodeRequest;
+import in.campus.desk.backend.module.auth.dto.CodeResponse;
 import in.campus.desk.backend.module.campus.service.CampusAuthService;
 import in.campus.desk.backend.module.auth.dto.VerifyRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,9 +25,7 @@ class CampusAuthController {
     private final CampusAuthService auth;
     private final SessionCookies cookies;
 
-    public record CodeResponse(String message) {}
-
-    @Operation(summary = "Request a campus setup code")
+    @Operation(operationId = "requestCampusCode", summary = "Request a campus setup code")
     @ApiResponse(responseCode = "202",
             description = "The code request was accepted. Returns a generic confirmation.",
             useReturnTypeSchema = true)
@@ -41,7 +40,7 @@ class CampusAuthController {
      * Verifies the email code and returns the new session in the HTTP-only cookie.
      * If the request supplies an existing session cookie, successful verification revokes that session.
      */
-    @Operation(summary = "Verify a campus setup code")
+    @Operation(operationId = "verifyCampusCode", summary = "Verify a campus setup code")
     @ApiResponse(responseCode = "204",
             description = "The code was verified. Sets the HttpOnly campus_setup_session cookie for eight hours.")
     @PostMapping(path = "/verify", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -54,7 +53,7 @@ class CampusAuthController {
     /**
      * Revokes the supplied session and expires its cookie. Returns success when there is no active session.
      */
-    @Operation(summary = "Sign out of campus setup")
+    @Operation(operationId = "signOutCampus", summary = "Sign out of campus setup")
     @ApiResponse(responseCode = "204",
             description = "Clears the campus_setup_session cookie and revokes the campus setup session if present.")
     @PostMapping("/sign-out")

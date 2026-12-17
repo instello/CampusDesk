@@ -8,6 +8,7 @@ import in.campus.desk.backend.module.auth.dto.CodeRequest;
 import in.campus.desk.backend.module.auth.dto.VerifyRequest;
 import in.campus.desk.backend.module.campus.service.CampusAuthService;
 import jakarta.servlet.http.Cookie;
+import in.campus.desk.backend.module.campus.service.WorkspaceService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -46,6 +47,9 @@ class AuthControllerTest {
     private static final String SESSION_COOKIE = "platform_session";
     private static final String PREVIOUS_TOKEN = "a".repeat(43);
     private static final String NEW_TOKEN = "b".repeat(43);
+
+    @MockitoBean
+    private WorkspaceService workspace;
 
     @MockitoBean
     private AuthService authService;

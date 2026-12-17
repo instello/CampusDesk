@@ -27,6 +27,12 @@ public class Campus {
     @Column(nullable = false, unique = true)
     private String slug;
 
+    @Column(nullable = false, columnDefinition = "text")
+    private String officialWebsite;
+
+    @Column(nullable = false, unique = true, columnDefinition = "text")
+    private String campusKey;
+
     @Column(nullable = false)
     private String location;
 

@@ -1,9 +1,9 @@
 import Image from "next/image";
 import { type ReactNode, Suspense } from "react";
+import SignInForm from "@/components/email-sign-in";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { checkPlatformAccess } from "../auth";
 import { SessionRefresh } from "../session-refresh";
-import SignInForm from "./form";
 
 async function SessionForm() {
   const access = await checkPlatformAccess("sign-in");

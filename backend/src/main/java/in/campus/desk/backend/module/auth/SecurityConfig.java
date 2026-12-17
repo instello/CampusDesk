@@ -3,6 +3,8 @@ package in.campus.desk.backend.module.auth;
 import in.campus.desk.backend.common.responses.ProblemCode;
 import in.campus.desk.backend.common.responses.ProblemResponse;
 import in.campus.desk.backend.module.campus.CampusSessionFilter;
+import in.campus.desk.backend.module.campus.WorkspaceSessionFilter;
+import in.campus.desk.backend.module.campus.service.WorkspaceService;
 import in.campus.desk.backend.module.campus.service.CampusAuthService;
 import in.campus.desk.backend.module.platformAuth.AuthService;
 import in.campus.desk.backend.module.platformAuth.PlatformSessionFilter;
@@ -39,8 +41,9 @@ public class SecurityConfig {
     @Bean
     @Order(1)
     SecurityFilterChain authentication(HttpSecurity http, AuthService platformAuth, CampusAuthService campusAuth,
-                                       ObjectMapper mapper, SessionCookies cookies) {
+                                       WorkspaceService workspace, ObjectMapper mapper, SessionCookies cookies) {
         var paths = PathPatternRequestMatcher.withDefaults();
+        var memberRoute = paths.matcher(HttpMethod.GET, "/api/campuses/{campus}");
         var platform = paths.matcher("/api/platform/**");
         var campusRequests = new OrRequestMatcher(
                 paths.matcher(HttpMethod.GET, "/api/campus-access/requests"),
@@ -50,13 +53,14 @@ public class SecurityConfig {
         csrf.setCookieCustomizer(cookie -> cookie.secure(cookies.secure()).sameSite("Lax").path("/"));
 
         return http.securityMatcher(new OrRequestMatcher(platform, paths.matcher("/api/campus-access/**"),
-                        paths.matcher(CsrfController.PATH)))
+                        paths.matcher("/api/auth/**"), paths.matcher("/api/campuses/**"), paths.matcher(CsrfController.PATH)))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .csrf(config -> config.csrfTokenRepository(csrf))
                 .addFilterBefore(new PlatformSessionFilter(platformAuth, platform), AnonymousAuthenticationFilter.class)
                 .addFilterBefore(new CampusSessionFilter(campusAuth, campusRequests), AnonymousAuthenticationFilter.class)
+                .addFilterBefore(new WorkspaceSessionFilter(workspace, memberRoute), AnonymousAuthenticationFilter.class)
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) ->
                                 problem(mapper, request, response, HttpStatus.UNAUTHORIZED, "Sign-in is required."))
@@ -65,9 +69,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, CsrfController.PATH).permitAll()
                         .requestMatchers(HttpMethod.POST,
+                                "/api/auth/code", "/api/auth/verify", "/api/auth/sign-out",
                                 "/api/platform/auth/code", "/api/platform/auth/verify", "/api/platform/auth/sign-out",
                                 "/api/campus-access/auth/code", "/api/campus-access/auth/verify",
                                 "/api/campus-access/auth/sign-out").permitAll()
+                        .requestMatchers(memberRoute).hasRole("CAMPUS_MEMBER")
                         .requestMatchers(platform).hasRole(PlatformSessionFilter.ROLE)
                         .requestMatchers(campusRequests).hasRole(CampusSessionFilter.ROLE)
                         .anyRequest().denyAll())

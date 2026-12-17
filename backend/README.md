@@ -231,3 +231,14 @@ covering the current schema in `src/main/resources/db/changelog/`. Verify it
 against an empty PostgreSQL database, then enable Liquibase and switch
 Hibernate to `ddl-auto=validate`. Add later schema changes as new changesets
 alongside the Java code that uses them.
+
+## Campus access review
+
+Platform admins review requests under `/api/platform/campus-access/requests`.
+Approval creates the campus and its first Campus Admin membership in one
+transaction. Decision emails are sent after commit. Set `CAMPUSDESK_PUBLIC_URL`
+to the frontend origin (default `http://localhost:3000`) for workspace links.
+
+The representative's setup session only grants access to their requests.
+Opening a workspace requires a separate email code through `/api/auth`.
+Spring checks membership for the requested campus at `/api/campuses/{campus}`.

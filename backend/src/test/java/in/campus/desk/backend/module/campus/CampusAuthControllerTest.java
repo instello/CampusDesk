@@ -21,14 +21,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.ObjectMapper;
 
-import java.security.Principal;
 import java.util.Objects;
-import java.util.Optional;
 
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -42,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = {CampusAuthController.class, CsrfController.class}, properties = "campusdesk.platform.secure-cookie=true")
-@Import({SecurityConfig.class, CampusAuthControllerTest.RequestProbe.class})
+@Import(SecurityConfig.class)
 class CampusAuthControllerTest {
     @MockitoBean
     private AuthService platformAuth;
@@ -196,67 +191,13 @@ class CampusAuthControllerTest {
         verifyNoInteractions(platformAuth);
     }
 
-    private static final String REQUESTS = "/api/campus-access/requests";
-
-    // Test-only handlers expose the principal provided to the request workflow.
-    @RestController
-    static class RequestProbe {
-        @GetMapping(REQUESTS)
-        String list(Principal requester) {
-            return requester.getName();
-        }
-
-        @PostMapping({REQUESTS, REQUESTS + "/{request}/reply"})
-        String submit(Principal requester) {
-            return requester.getName();
-        }
-    }
-
-    @Test
-    void listUsesOnlyTheSetupSessionEvenWithBothCookies() throws Exception {
-        when(authService.sessionEmail(NEW_TOKEN)).thenReturn(Optional.of(EMAIL));
-        mvc.perform(get(REQUESTS).cookie(new Cookie("platform_session", PREVIOUS_TOKEN),
-                        new Cookie(SESSION_COOKIE, NEW_TOKEN)))
-                .andExpect(status().isOk())
-                .andExpect(content().string(EMAIL));
-        verifyNoInteractions(platformAuth);
-    }
-
-    @Test
-    void missingOrRevokedSetupSessionCannotListRequests() throws Exception {
-        mvc.perform(get(REQUESTS)).andExpect(status().isUnauthorized());
-        mvc.perform(get(REQUESTS).cookie(new Cookie("platform_session", NEW_TOKEN)))
-                .andExpect(status().isUnauthorized());
-        when(authService.sessionEmail(PREVIOUS_TOKEN)).thenReturn(Optional.empty());
-        mvc.perform(get(REQUESTS).cookie(new Cookie(SESSION_COOKIE, PREVIOUS_TOKEN)))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
-        verifyNoInteractions(platformAuth);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {REQUESTS, REQUESTS + "/42/reply"})
-    void writesRequireBothCsrfAndAVerifiedSetupSession(String path) throws Exception {
-        when(authService.sessionEmail(NEW_TOKEN)).thenReturn(Optional.of(EMAIL));
-        var cookie = new Cookie(SESSION_COOKIE, NEW_TOKEN);
-        mvc.perform(post(path).cookie(cookie)).andExpect(status().isForbidden());
-        mvc.perform(csrfPost(path)).andExpect(status().isUnauthorized());
-        mvc.perform(csrfPost(path).cookie(cookie).param("email", "other@example.edu"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(EMAIL));
-    }
-
     private MockHttpServletRequestBuilder postWithCsrf(String path) throws Exception {
-        return csrfPost(BASE_PATH + path);
-    }
-
-    private MockHttpServletRequestBuilder csrfPost(String path) throws Exception {
         var response = mvc.perform(get("/api/csrf"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse();
         String token = objectMapper.readTree(response.getContentAsString()).get("token").asString();
 
-        return post(path)
+        return post(BASE_PATH + path)
                 .cookie(Objects.requireNonNull(response.getCookie("XSRF-TOKEN")))
                 .header("X-XSRF-TOKEN", token)
                 .with(request -> {

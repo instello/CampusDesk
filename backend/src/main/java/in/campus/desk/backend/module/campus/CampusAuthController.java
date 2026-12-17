@@ -5,6 +5,7 @@ import in.campus.desk.backend.module.auth.dto.CodeRequest;
 import in.campus.desk.backend.module.campus.service.CampusAuthService;
 import in.campus.desk.backend.module.auth.dto.VerifyRequest;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -26,6 +27,9 @@ class CampusAuthController {
     public record CodeResponse(String message) {}
 
     @Operation(summary = "Request a campus setup code")
+    @ApiResponse(responseCode = "202",
+            description = "The code request was accepted. Returns a generic confirmation.",
+            useReturnTypeSchema = true)
     @PostMapping(path = "/code", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
     CodeResponse requestCode(@Valid @RequestBody CodeRequest input, HttpServletRequest request) {
@@ -38,6 +42,8 @@ class CampusAuthController {
      * If the request supplies an existing session cookie, successful verification revokes that session.
      */
     @Operation(summary = "Verify a campus setup code")
+    @ApiResponse(responseCode = "204",
+            description = "The code was verified. Sets the HttpOnly campus_setup_session cookie for eight hours.")
     @PostMapping(path = "/verify", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Void> verify(@Valid @RequestBody VerifyRequest input, HttpServletRequest request,
                                 @CookieValue(name = SessionCookies.CAMPUS_SETUP, required = false) @Nullable String previousToken) {
@@ -49,6 +55,8 @@ class CampusAuthController {
      * Revokes the supplied session and expires its cookie. Returns success when there is no active session.
      */
     @Operation(summary = "Sign out of campus setup")
+    @ApiResponse(responseCode = "204",
+            description = "Clears the campus_setup_session cookie and revokes the campus setup session if present.")
     @PostMapping("/sign-out")
     ResponseEntity<Void> signOut(@CookieValue(name = SessionCookies.CAMPUS_SETUP, required = false) @Nullable String token) {
         auth.signOut(token);

@@ -21,7 +21,13 @@ public class CampusAccessRequest {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "requester_id", nullable = false, updatable = false)
+    @Setter(AccessLevel.NONE)
+    private CampusAccount requester;
+
+    @Column(nullable = false, unique = true, updatable = false)
+    @Setter(AccessLevel.NONE)
     private String emailAddress;
 
     @Column(nullable = false)
@@ -33,13 +39,13 @@ public class CampusAccessRequest {
     @Column(nullable = false)
     private String jobTitle;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "text")
     private String officialWebsite;
 
     @Column(nullable = false)
-    private  String location;
+    private String location;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "text")
     private String campusKey;
 
     @Column(nullable = false)
@@ -50,6 +56,10 @@ public class CampusAccessRequest {
     private String rejectedReason;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "approved_campus_id")
+    private Campus approvedCampus;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "approver_id")
     private PlatformAdmin approver;
 
@@ -57,13 +67,13 @@ public class CampusAccessRequest {
     private Instant createdAt;
 
     @UpdateTimestamp
-    private  Instant updatedAt;
+    private Instant updatedAt;
 
-    enum Status {
+    public enum Status {
         PENDING_REVIEW,
         APPROVED,
-        CLARIFICATION_REQUIRED,
-        REJECTED
+        NEEDS_INFORMATION,
+        DECLINED
     }
 
 }

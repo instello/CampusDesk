@@ -71,11 +71,41 @@ the response body's `token` in the `X-XSRF-TOKEN` header on each POST.
 | `/api/campus-access/auth/verify` | `{"email":"rep@example.edu","code":"012345"}` | 204 with an eight-hour HttpOnly `campus_setup_session` cookie |
 | `/api/campus-access/auth/sign-out` | None | 204 and the setup cookie expires |
 
-The security rules for listing and submitting requests and replying to clarification
-questions require a valid setup session. `CampusSessionFilter` resolves the cookie
-through `CampusAuthService` and sets the verified email as `Principal.getName()`
-with the `CAMPUS_SETUP` role. The request handlers still need to enforce ownership
-by looking up requests with that identity. A platform session grants no setup access.
+### Submit a campus access request
+
+Send `POST /api/campus-access/requests` with the setup cookie and CSRF header.
+The server takes the requester’s verified email from the setup session.
+A platform session grants no setup access.
+
+```json
+{
+  "fullName": "Sam Lee",
+  "jobTitle": "Registrar",
+  "campusName": "Example Campus",
+  "officialWebsite": "https://example.edu",
+  "campusLocation": "Bengaluru"
+}
+```
+
+The first submission returns `201 Created` with the request’s `id` and
+`PENDING_REVIEW` status. A valid retry for that email returns `200 OK` with the
+same ID and current status. The submitted details stay unchanged.
+
+### List my campus access requests
+
+Call `GET /api/campus-access/requests` with the setup cookie. Both submission
+and listing use the signed-in representative’s email from Spring Security.
+The response contains an `items` array with zero or one request. Each item
+includes its ID, campus name and status. Requests awaiting clarification
+include the open question, declined requests include the reason, and approved
+requests include the campus ID, slug and workspace URL.
+
+### Reply to a clarification
+
+Send `POST /api/campus-access/requests/{request}/reply` with the request UUID,
+setup cookie, CSRF header and a JSON body such as `{"reply":"The principal authorized me."}`.
+The owner receives `200 OK` with the request ID and `PENDING_REVIEW` status.
+An unavailable request returns `404`. A request without an open clarification returns `409`.
 
 ### How Spring and Redis handle sign-in
 
@@ -144,23 +174,34 @@ backend/
 └── pom.xml                        Dependencies and Maven plugin configuration
 ```
 
-## Document API errors
+## Document API responses
 
-The exception handler returns `ProblemResponse` for general errors and
-`ValidationProblemResponse` for field validation errors. Springdoc generates
-the schemas from those records.
+Use `@Operation` to summarize each endpoint. Give every success status an
+`@ApiResponse` description explaining the outcome, including any cookie changes.
+For a response with a JSON body, use `useReturnTypeSchema = true` to derive its
+schema from the Java return type. For example, a submission can document both
+`201` for creation and `200` for a retry.
 
-Use the shared response references when annotating controller methods. For a
-`400` that can be caused by malformed JSON or invalid fields, use:
+`ProblemResponseDocumentation` uses an `OpenApiCustomizer` to add shared error
+responses with descriptions and `application/problem+json` schemas.
+
+- Operations with a request body get `400` and `415`.
+- Write operations get `403` for CSRF or permission failures.
+- Use `@SecurityRequirement(name = SessionCookies.CAMPUS_SETUP)` or
+  `@SecurityRequirement(name = SessionCookies.PLATFORM)` on session-protected
+  controllers or methods to document the cookie and a `401` session error.
+  Spring Security enforces access separately.
+- Code requests and verification get `429`. Verification also gets a `401`
+  for an invalid or expired sign-in code.
+- Every operation gets `500` for unexpected server errors.
+
+Explicit endpoint responses take precedence. For a domain-specific failure,
+describe the condition and reuse the problem schema.
 
 ```java
-@ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequestProblem")
-```
-
-For a status that only returns a general problem, use:
-
-```java
-@ApiResponse(responseCode = "404", ref = "#/components/responses/GeneralProblem")
+@ApiResponse(responseCode = "409", description = "This ticket is already closed.",
+        content = @Content(mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class)))
 ```
 
 The OpenAPI document at `/v3/api-docs` reserves `VALIDATION_ERROR` for

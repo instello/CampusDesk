@@ -27,6 +27,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+function isSignedOut(error: unknown) {
+  return error instanceof ApiError && error.status === 401;
+}
+
 const steps = ["Verify work email", "Campus details", "Request status"];
 function Progress({ step }: { step: number }) {
   return (
@@ -225,6 +229,9 @@ export default function Setup() {
     query: {
       retry: false,
       gcTime: 0,
+      // Retrying a signed-out session unmounts the code form while pending.
+      refetchOnWindowFocus: (query) => !isSignedOut(query.state.error),
+      refetchOnReconnect: (query) => !isSignedOut(query.state.error),
       refetchInterval: (query) =>
         query.state.data?.items?.length ? 30000 : false,
     },
@@ -233,7 +240,7 @@ export default function Setup() {
     reply = useReplyToClarification(),
     logout = useSignOutCampus();
   const [message, setMessage] = useState("");
-  const signedOut = list.error instanceof ApiError && list.error.status === 401;
+  const signedOut = isSignedOut(list.error);
   const active = !!list.data && !list.isError;
   const item = list.data?.items?.[0];
   const busy = submit.isPending || reply.isPending || logout.isPending;

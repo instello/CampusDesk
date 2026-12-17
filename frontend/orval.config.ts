@@ -4,7 +4,7 @@ const target = process.env.OPENAPI_URL ?? "http://127.0.0.1:8080/v3/api-docs";
 
 export default defineConfig({
   server: {
-    input: { target, filters: { operationIds: ["session"] } },
+    input: { target, filters: { operationIds: ["session", "openWorkspace"] } },
     output: {
       target: "./src/api/generated/server.ts",
       client: "fetch",
@@ -26,7 +26,7 @@ export default defineConfig({
       httpClient: "fetch",
       baseUrl: "",
       override: {
-        mutator: { path: "./src/api/request.ts", name: "request" },
+        mutator: { path: "./src/api/request.ts", name: "apiRequest" },
         fetch: { includeHttpResponseReturnType: false },
       },
     },

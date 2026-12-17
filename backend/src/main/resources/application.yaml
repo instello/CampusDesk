@@ -37,6 +37,7 @@ spring:
     password: ${CAMPUSDESK_SMTP_PASSWORD:}
 
 campusdesk:
+  public-url: ${CAMPUSDESK_PUBLIC_URL:http://localhost:3000}
   platform:
     seed-email: ${CAMPUSDESK_ADMIN_EMAIL:}
     otp-secret: ${CAMPUSDESK_OTP_SECRET:}

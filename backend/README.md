@@ -28,13 +28,13 @@ JDK 25, and run `BackendApplication`. With PostgreSQL running, use
 `./mvnw test` to run the backend tests.
 
 To run just the Redis integration tests, use
-`./mvnw -Dtest=PlatformAuthStoreTest test`. Testcontainers starts an isolated
+`./mvnw -Dtest=AuthStoreTest test`. Testcontainers starts an isolated
 Redis instance using Docker. This test class does not use the Compose services.
 
 ## Platform sign-in
 
 Use an HTTP client to request a sign-in code and retrieve it from
-[Mailpit](http://localhost:8025). Start by calling `GET /api/platform/auth/csrf`.
+[Mailpit](http://localhost:8025). Start by calling `GET /api/csrf`.
 Keep the `XSRF-TOKEN` cookie and send the response's `token` value as
 `X-XSRF-TOKEN` on each POST. Call `POST /api/platform/auth/code` with a JSON
 `email` field, then `POST /api/platform/auth/verify` with JSON `email` and
@@ -60,11 +60,67 @@ For HTTPS deployments, keep `CAMPUSDESK_SECURE_COOKIE=true` and set
 `CAMPUSDESK_REDIS_URL`, the SMTP settings, and `CAMPUSDESK_MAIL_FROM` for
 the deployment. Use the same OTP secret on all backend instances.
 
+### Campus setup authentication
+
+Call `GET /api/csrf` first. Keep the returned cookie and send
+the response body's `token` in the `X-XSRF-TOKEN` header on each POST.
+
+| POST path | JSON body | Success |
+| --- | --- | --- |
+| `/api/campus-access/auth/code` | `{"email":"rep@example.edu"}` | 202 with a confirmation message |
+| `/api/campus-access/auth/verify` | `{"email":"rep@example.edu","code":"012345"}` | 204 with an eight-hour HttpOnly `campus_setup_session` cookie |
+| `/api/campus-access/auth/sign-out` | None | 204 and the setup cookie expires |
+
+### Submit a campus access request
+
+Send `POST /api/campus-access/requests` with the setup cookie and CSRF header.
+The server takes the requester’s verified email from the setup session.
+A platform session grants no setup access.
+
+```json
+{
+  "fullName": "Sam Lee",
+  "jobTitle": "Registrar",
+  "campusName": "Example Campus",
+  "officialWebsite": "https://example.edu",
+  "campusLocation": "Bengaluru"
+}
+```
+
+The first submission returns `201 Created` with the request’s `id` and
+`PENDING_REVIEW` status. A valid retry for that email returns `200 OK` with the
+same ID and current status. The submitted details stay unchanged.
+
+### List my campus access requests
+
+Call `GET /api/campus-access/requests` with the setup cookie. Both submission
+and listing use the signed-in representative’s email from Spring Security.
+The response contains an `items` array with zero or one request. Each item
+includes its ID, campus name and status. Requests awaiting clarification
+include the open question, declined requests include the reason, and approved
+requests include the campus ID, slug and workspace URL.
+
+### Reply to a clarification
+
+Send `POST /api/campus-access/requests/{request}/reply` with the request UUID,
+setup cookie, CSRF header and a JSON body such as `{"reply":"The principal authorized me."}`.
+The owner receives `200 OK` with the request ID and `PENDING_REVIEW` status.
+An unavailable request returns `404`. A request without an open clarification returns `409`.
+
 ### How Spring and Redis handle sign-in
 
-Start with [AuthService](src/main/java/in/campus/desk/backend/module/auth/AuthService.java)
-to follow the sign-in steps and see where the application checks admin access.
-[PlatformAuthStore](src/main/java/in/campus/desk/backend/module/auth/PlatformAuthStore.java)
+[EmailAuthService](src/main/java/in/campus/desk/backend/module/auth/EmailAuthService.java)
+handles email codes and sessions. Platform sign-in and campus setup each use
+separate Redis keys for codes, counters and sessions. A future student sign-in
+flow should use its own scope and check eligibility at request and verification time.
+
+[CampusAuthService](src/main/java/in/campus/desk/backend/module/campus/service/CampusAuthService.java)
+creates or reuses the campus account after successful verification. The setup
+session grants no workspace access.
+[AuthService](src/main/java/in/campus/desk/backend/module/platformAuth/AuthService.java)
+checks the platform admin's status and access version.
+
+[AuthStore](src/main/java/in/campus/desk/backend/module/auth/AuthStore.java)
 handles the Redis keys, expiry, and transactions. Each transaction uses one
 Redis connection. `MULTI` begins queuing commands and `EXEC` runs the queued
 commands together.
@@ -118,23 +174,34 @@ backend/
 └── pom.xml                        Dependencies and Maven plugin configuration
 ```
 
-## Document API errors
+## Document API responses
 
-The exception handler returns `ProblemResponse` for general errors and
-`ValidationProblemResponse` for field validation errors. Springdoc generates
-the schemas from those records.
+Use `@Operation` to summarize each endpoint. Give every success status an
+`@ApiResponse` description explaining the outcome, including any cookie changes.
+For a response with a JSON body, use `useReturnTypeSchema = true` to derive its
+schema from the Java return type. For example, a submission can document both
+`201` for creation and `200` for a retry.
 
-Use the shared response references when annotating controller methods. For a
-`400` that can be caused by malformed JSON or invalid fields, use:
+`ProblemResponseDocumentation` uses an `OpenApiCustomizer` to add shared error
+responses with descriptions and `application/problem+json` schemas.
+
+- Operations with a request body get `400` and `415`.
+- Write operations get `403` for CSRF or permission failures.
+- Use `@SecurityRequirement(name = SessionCookies.CAMPUS_SETUP)` or
+  `@SecurityRequirement(name = SessionCookies.PLATFORM)` on session-protected
+  controllers or methods to document the cookie and a `401` session error.
+  Spring Security enforces access separately.
+- Code requests and verification get `429`. Verification also gets a `401`
+  for an invalid or expired sign-in code.
+- Every operation gets `500` for unexpected server errors.
+
+Explicit endpoint responses take precedence. For a domain-specific failure,
+describe the condition and reuse the problem schema.
 
 ```java
-@ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequestProblem")
-```
-
-For a status that only returns a general problem, use:
-
-```java
-@ApiResponse(responseCode = "404", ref = "#/components/responses/GeneralProblem")
+@ApiResponse(responseCode = "409", description = "This ticket is already closed.",
+        content = @Content(mediaType = "application/problem+json",
+                schema = @Schema(implementation = ProblemResponse.class)))
 ```
 
 The OpenAPI document at `/v3/api-docs` reserves `VALIDATION_ERROR` for
@@ -164,3 +231,14 @@ covering the current schema in `src/main/resources/db/changelog/`. Verify it
 against an empty PostgreSQL database, then enable Liquibase and switch
 Hibernate to `ddl-auto=validate`. Add later schema changes as new changesets
 alongside the Java code that uses them.
+
+## Campus access review
+
+Platform admins review requests under `/api/platform/campus-access/requests`.
+Approval creates the campus and its first Campus Admin membership in one
+transaction. Decision emails are sent after commit. Set `CAMPUSDESK_PUBLIC_URL`
+to the frontend origin (default `http://localhost:3000`) for workspace links.
+
+The representative's setup session only grants access to their requests.
+Opening a workspace requires a separate email code through `/api/auth`.
+Spring checks membership for the requested campus at `/api/campuses/{campus}`.

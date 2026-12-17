@@ -8,6 +8,6 @@ import type { ProblemResponse } from './problemResponse';
 import type { ValidationProblemResponse } from './validationProblemResponse';
 
 /**
- * The request is malformed or contains invalid fields.
+ * The request body is malformed or contains invalid fields.
  */
 export type BadRequestProblemResponse = ProblemResponse | ValidationProblemResponse;

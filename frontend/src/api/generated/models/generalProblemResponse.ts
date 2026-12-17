@@ -7,6 +7,6 @@
 import type { ProblemResponse } from './problemResponse';
 
 /**
- * A general API error.
+ * The request failed. See the error code and detail.
  */
 export type GeneralProblemResponse = ProblemResponse;

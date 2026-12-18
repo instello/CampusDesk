@@ -35,16 +35,25 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
-## Platform admin sign-in
+## Shared sign-in
+
+Use `/sign-in` for every account. The server honors a validated internal return path first and checks access at the destination. Without a return path it uses the active memberships and platform grant from `GET /api/auth/session`.
+
+- One destination opens directly. Multiple destinations open `/workspaces`.
+- With no destinations, a setup request opens `/setup`. Otherwise the user sees `/getting-started`.
+- The account menu lets users switch workspaces, open setup or sign out across CampusDesk.
+- Run `bun test tests` to check routing and return path validation.
+
+### Platform admin access
 
 1. Start the [backend and local services](../backend/README.md). Use the configured platform admin email and local Mailpit for testing.
 2. Run `bun install` and `bun dev` in this directory.
-3. Open [/platform/sign-in](http://localhost:3000/platform/sign-in). Request a code and enter the latest six digits from [Mailpit](http://localhost:8025).
-4. Open `/platform` to review campus requests. Open a request to see its history, ask a question, approve it, or decline it with a reason.
+3. Open [/sign-in](http://localhost:3000/sign-in). Request a code and enter the latest six digits from [Mailpit](http://localhost:8025).
+4. Open `/platform` to review campus requests. Open a request to see its history, ask a question, approve it, or decline it with a reason. Send questions directly. Confirm approvals and declines in the dialog. All actions use the current admin session.
 
 ### Campus setup
 
-Visit `/setup` to verify a representative email, submit a request, track its status, and reply to questions. After approval, open the workspace link and sign in separately with the approved email at `/campuses/[campus]`. Signing out of one session leaves the others active.
+Visit `/setup` to verify a representative email, submit a request, track its status, and reply to questions. After approval, open the workspace link directly with the same session.
 
 Next.js proxies `/api/csrf`, `/api/platform/*`, `/api/campus-access/*`, `/api/auth/*`, and `/api/campuses/*` to `http://127.0.0.1:8080`. Set `BACKEND_URL` before starting development or building to change the upstream origin. The browser sends same-origin cookies, and the request helper fetches a fresh CSRF token before each POST.
 
@@ -56,5 +65,5 @@ Run `bun run api:generate` with Spring running. Orval reads operations and share
 
 - Make session and data-dependent navigation decisions in server pages before rendering protected UI. Use Next.js `redirect()` for redirects.
 - Import reads for guards from `src/api/generated/server.ts`. Add the required operation IDs to the server target in `orval.config.ts` and run `bun run api:generate` to regenerate both clients.
-- The server transport calls Spring directly with the appropriate platform or workspace session cookie and caching disabled. Set the same `BACKEND_URL` at build and runtime.
+- The server transport calls Spring directly with the shared session cookie and caching disabled. Set the same `BACKEND_URL` at build and runtime.
 - Keep interactive OTP and sign-out mutations in the browser client so Spring can set or clear cookies through the same-origin proxy.

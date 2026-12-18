@@ -79,7 +79,7 @@ public class CampusReviewService {
             }
             case APPROVE -> {
                 Campus campus = createCampus(request);
-                members.save(CampusMember.builder().campus(campus).campusAccount(request.getRequester())
+                members.save(CampusMember.builder().campus(campus).account(request.getRequester())
                         .role(CampusMember.Role.CAMPUS_ADMIN).build());
                 request.setApprovedCampus(campus);
                 request.setStatus(Status.APPROVED);

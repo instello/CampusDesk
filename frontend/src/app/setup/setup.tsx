@@ -4,22 +4,22 @@ import {
   Building2,
   Check,
   LoaderCircle,
-  LogOut,
   RefreshCw,
   Send,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { useState } from "react";
+import { signInUrl } from "@/account-routing";
 import type { Item } from "@/api/generated/models";
 import {
   useListMyRequests,
   useReplyToClarification,
-  useSignOutCampus,
   useSubmit,
 } from "@/api/generated/platform";
 import { ApiError } from "@/api/request";
-import SignInForm from "@/components/email-sign-in";
+import { AccountMenu } from "@/components/account-menu";
 import { RequestStatus, WorkspaceLink } from "@/components/request-status";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -224,26 +224,22 @@ function Tracking({
   );
 }
 
-export default function Setup() {
+export default function Setup({ email }: { email: string }) {
   const list = useListMyRequests({
     query: {
       retry: false,
       gcTime: 0,
-      // Retrying a signed-out session unmounts the code form while pending.
-      refetchOnWindowFocus: (query) => !isSignedOut(query.state.error),
-      refetchOnReconnect: (query) => !isSignedOut(query.state.error),
       refetchInterval: (query) =>
         query.state.data?.items?.length ? 30000 : false,
     },
   });
   const submit = useSubmit(),
-    reply = useReplyToClarification(),
-    logout = useSignOutCampus();
+    reply = useReplyToClarification();
   const [message, setMessage] = useState("");
-  const signedOut = isSignedOut(list.error);
+  if (isSignedOut(list.error)) redirect(signInUrl("/setup"));
   const active = !!list.data && !list.isError;
   const item = list.data?.items?.[0];
-  const busy = submit.isPending || reply.isPending || logout.isPending;
+  const busy = submit.isPending || reply.isPending;
   const refresh = async () => {
     setMessage("");
     await list.refetch();
@@ -251,7 +247,7 @@ export default function Setup() {
   function failed(error: unknown) {
     if (error instanceof ApiError) {
       if (error.status === 401) {
-        window.location.replace("/setup");
+        window.location.replace(signInUrl("/setup"));
         return;
       }
       if (error.status === 409 || error.status === 404) {
@@ -296,35 +292,17 @@ export default function Setup() {
           />
         </Link>
         <ThemeToggle />
-        {list.data && (
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() =>
-              logout.mutate(undefined, {
-                onSuccess: () => window.location.replace("/setup"),
-                onError: () => setMessage("Unable to sign out. Try again."),
-              })
-            }
-          >
-            <LogOut />
-            Sign out
-          </Button>
-        )}
+        <AccountMenu email={email} status={item?.status} />
       </header>
       <main className="mx-auto px-5 max-w-6xl py-4 lg:py-12 grid items-stretch lg:grid-cols-[.93fr_1fr] gap-8 lg:gap-16">
         <Progress step={active ? (item ? 2 : 1) : 0} />
         <div className="min-w-0 flex items-center justify-center pb-8 lg:pb-0">
-          <div
-            className={`w-full mx-auto ${signedOut ? "max-w-sm" : "max-w-md"}`}
-          >
+          <div className="w-full mx-auto max-w-md">
             {list.isPending ? (
               <p aria-live="polite" className="flex gap-3">
                 <LoaderCircle className="animate-spin" />
                 Checking your session…
               </p>
-            ) : signedOut ? (
-              <SignInForm flow="setup" />
             ) : list.isError ? (
               <div className="space-y-5">
                 <Building2 />

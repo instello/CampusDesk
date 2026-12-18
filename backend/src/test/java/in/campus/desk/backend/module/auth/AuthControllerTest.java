@@ -1,15 +1,10 @@
-package in.campus.desk.backend.module.campus;
+package in.campus.desk.backend.module.auth;
 
-import in.campus.desk.backend.module.campus.service.CampusAuthService;
-import in.campus.desk.backend.module.platformAuth.AuthService;
-import in.campus.desk.backend.module.auth.SecurityConfig;
-import in.campus.desk.backend.module.auth.CsrfController;
 import in.campus.desk.backend.common.exceptions.ApiProblemException;
 import in.campus.desk.backend.common.responses.ProblemCode;
 import in.campus.desk.backend.module.auth.dto.CodeRequest;
 import in.campus.desk.backend.module.auth.dto.VerifyRequest;
 import jakarta.servlet.http.Cookie;
-import in.campus.desk.backend.module.campus.service.WorkspaceService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -25,8 +20,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Objects;
+import java.util.Optional;
 
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -37,25 +32,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = {CampusAuthController.class, CsrfController.class}, properties = "campusdesk.platform.secure-cookie=true")
+@WebMvcTest(controllers = {AuthController.class, CsrfController.class}, properties = "campusdesk.platform.secure-cookie=true")
 @Import(SecurityConfig.class)
-class CampusAuthControllerTest {
-    @MockitoBean
-    private WorkspaceService workspace;
-
-    @MockitoBean
-    private AuthService platformAuth;
-
-    private static final String BASE_PATH = "/api/campus-access/auth";
-    private static final String EMAIL = "rep@example.edu";
+class AuthControllerTest {
+    private static final String BASE_PATH = "/api/auth";
+    private static final String EMAIL = "admin@example.edu";
     private static final String CODE = "012345";
-    private static final String CLIENT_IP = "192.0.2.10";
-    private static final String SESSION_COOKIE = "campus_setup_session";
+    private static final String SESSION_COOKIE = "session";
     private static final String PREVIOUS_TOKEN = "a".repeat(43);
     private static final String NEW_TOKEN = "b".repeat(43);
 
     @MockitoBean
-    private CampusAuthService authService;
+    private AuthService authService;
+
+    @Test
+    void setupSessionCannotAuthenticatePlatformRequests() throws Exception {
+        mvc.perform(get(BASE_PATH + "/session").cookie(new Cookie("campus_setup_session", PREVIOUS_TOKEN)))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(authService);
+    }
 
     @Autowired
     private MockMvc mvc;
@@ -80,8 +75,8 @@ class CampusAuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsBytes(new CodeRequest(email))))
                 .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.message").value("If eligible, you will receive a sign-in code."));
-        verify(authService).requestCode(email, CLIENT_IP);
+                .andExpect(jsonPath("$.message").exists());
+        verify(authService).requestCode(email);
     }
 
     @ParameterizedTest
@@ -99,21 +94,8 @@ class CampusAuthControllerTest {
     }
 
     @Test
-    void returnsTooManyRequestsWhenTheCodeRequestIsRateLimited() throws Exception {
-        doThrow(new ApiProblemException(HttpStatus.TOO_MANY_REQUESTS, ProblemCode.TOO_MANY_REQUESTS,
-                "Too many attempts. Try again later.")).when(authService).requestCode(EMAIL, CLIENT_IP);
-
-        mvc.perform(postWithCsrf("/code")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsBytes(new CodeRequest(EMAIL))))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
-    }
-
-    @Test
     void setsSessionCookieAfterSuccessfulVerificationWithoutAnExistingSession() throws Exception {
-        when(authService.verify(EMAIL, CODE, CLIENT_IP, null)).thenReturn(NEW_TOKEN);
+        when(authService.verify(EMAIL, CODE, null)).thenReturn(NEW_TOKEN);
 
         mvc.perform(postWithCsrf("/verify")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -123,13 +105,13 @@ class CampusAuthControllerTest {
                 .andExpect(cookie().value(SESSION_COOKIE, NEW_TOKEN))
                 .andExpect(cookie().httpOnly(SESSION_COOKIE, true))
                 .andExpect(cookie().secure(SESSION_COOKIE, true))
-                .andExpect(cookie().path(SESSION_COOKIE, "/api/campus-access"))
+                .andExpect(cookie().path(SESSION_COOKIE, "/"))
                 .andExpect(cookie().maxAge(SESSION_COOKIE, 8 * 60 * 60));
     }
 
     @Test
     void passesPreviousSessionToVerificationAndSetsItsReplacement() throws Exception {
-        when(authService.verify(EMAIL, CODE, CLIENT_IP, PREVIOUS_TOKEN)).thenReturn(NEW_TOKEN);
+        when(authService.verify(EMAIL, CODE, PREVIOUS_TOKEN)).thenReturn(NEW_TOKEN);
 
         mvc.perform(postWithCsrf("/verify")
                         .cookie(new Cookie(SESSION_COOKIE, PREVIOUS_TOKEN))
@@ -137,7 +119,7 @@ class CampusAuthControllerTest {
                         .content(objectMapper.writeValueAsBytes(new VerifyRequest(EMAIL, CODE))))
                 .andExpect(status().isNoContent())
                 .andExpect(cookie().value(SESSION_COOKIE, NEW_TOKEN));
-        verify(authService).verify(EMAIL, CODE, CLIENT_IP, PREVIOUS_TOKEN);
+        verify(authService).verify(EMAIL, CODE, PREVIOUS_TOKEN);
     }
 
     @ParameterizedTest
@@ -155,7 +137,7 @@ class CampusAuthControllerTest {
 
     @Test
     void returnsUnauthorizedWithoutSettingACookieWhenTheCodeIsRejected() throws Exception {
-        when(authService.verify(EMAIL, CODE, CLIENT_IP, null))
+        when(authService.verify(EMAIL, CODE, null))
                 .thenThrow(new ApiProblemException(HttpStatus.UNAUTHORIZED, ProblemCode.UNAUTHORIZED,
                         "The sign-in code is invalid or expired."));
 
@@ -177,6 +159,34 @@ class CampusAuthControllerTest {
     }
 
     @Test
+    void returnsAdminEmailForAValidSession() throws Exception {
+        when(authService.sessionEmail(PREVIOUS_TOKEN)).thenReturn(Optional.of(EMAIL));
+        when(authService.session(EMAIL)).thenReturn(new in.campus.desk.backend.module.auth.dto.SessionResponse(
+                java.util.UUID.randomUUID(), EMAIL, true, java.util.List.of()));
+
+        mvc.perform(get(BASE_PATH + "/session").cookie(new Cookie(SESSION_COOKIE, PREVIOUS_TOKEN)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(EMAIL));
+    }
+
+    @Test
+    void rejectsSessionLookupWithoutACookie() throws Exception {
+        mvc.perform(get(BASE_PATH + "/session"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void rejectsSessionLookupWithAnInvalidCookie() throws Exception {
+        when(authService.sessionEmail(PREVIOUS_TOKEN)).thenReturn(Optional.empty());
+
+        mvc.perform(get(BASE_PATH + "/session").cookie(new Cookie(SESSION_COOKIE, PREVIOUS_TOKEN)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
     void revokesSessionAndExpiresCookieOnSignOut() throws Exception {
         mvc.perform(postWithCsrf("/sign-out").cookie(new Cookie(SESSION_COOKIE, PREVIOUS_TOKEN)))
                 .andExpect(status().isNoContent())
@@ -188,11 +198,10 @@ class CampusAuthControllerTest {
 
     @Test
     void signOutWithoutASessionStillExpiresTheCookie() throws Exception {
-        mvc.perform(postWithCsrf("/sign-out").cookie(new Cookie("platform_session", PREVIOUS_TOKEN)))
+        mvc.perform(postWithCsrf("/sign-out"))
                 .andExpect(status().isNoContent())
                 .andExpect(cookie().maxAge(SESSION_COOKIE, 0));
         verify(authService).signOut(null);
-        verifyNoInteractions(platformAuth);
     }
 
     private MockHttpServletRequestBuilder postWithCsrf(String path) throws Exception {
@@ -203,10 +212,6 @@ class CampusAuthControllerTest {
 
         return post(BASE_PATH + path)
                 .cookie(Objects.requireNonNull(response.getCookie("XSRF-TOKEN")))
-                .header("X-XSRF-TOKEN", token)
-                .with(request -> {
-                    request.setRemoteAddr(CLIENT_IP);
-                    return request;
-                });
+                .header("X-XSRF-TOKEN", token);
     }
 }

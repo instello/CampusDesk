@@ -1,13 +1,13 @@
 package in.campus.desk.backend.module.campus;
 
 import in.campus.desk.backend.common.exceptions.ApiProblemException;
+import in.campus.desk.backend.module.auth.AccountRepository;
 import in.campus.desk.backend.module.campus.dto.SubmitCampusAccessRequest;
 import in.campus.desk.backend.module.campus.entity.CampusAccessClarification;
-import in.campus.desk.backend.module.campus.entity.CampusAccessRequest;
 import in.campus.desk.backend.module.campus.entity.CampusAccessRequest.Status;
+import in.campus.desk.backend.module.campus.entity.CampusAccessRequest;
 import in.campus.desk.backend.module.campus.repository.CampusAccessClarificationRepository;
 import in.campus.desk.backend.module.campus.repository.CampusAccessRequestRepository;
-import in.campus.desk.backend.module.campus.repository.CampusAccountRepository;
 import in.campus.desk.backend.module.campus.service.CampusAccessService;
 import in.campus.desk.backend.module.platformAuth.PlatformAdminRepository;
 import in.campus.desk.backend.testcontainers.PostgresTestConfiguration;
@@ -32,14 +32,14 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
+@SpringBootTest(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "campusdesk.platform.seed-email="})
 @Import({PostgresTestConfiguration.class, RedisTestConfiguration.class})
 class CampusAccessReplyTest {
     private static final String OWNER = "owner@example.edu";
     private static final String REVIEWER = "reviewer@example.test";
 
     @Autowired CampusAccessService service;
-    @Autowired CampusAccountRepository accounts;
+    @Autowired AccountRepository accounts;
     @Autowired CampusAccessRequestRepository requests;
     @Autowired CampusAccessClarificationRepository clarifications;
     @Autowired PlatformAdminRepository admins;
@@ -57,6 +57,7 @@ class CampusAccessReplyTest {
     void clear() {
         clarifications.deleteAll();
         requests.deleteAll();
+        admins.deleteAll();
         accounts.deleteAll();
     }
 

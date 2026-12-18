@@ -1,14 +1,16 @@
 "use client";
-import { useSignOutMember } from "@/api/generated/platform";
+import { useSignOut } from "@/api/generated/platform";
 import { Button } from "@/components/ui/button";
-export default function MemberSignOut() {
-  const exit = useSignOutMember();
+export default function SignOut() {
+  const exit = useSignOut();
   return (
     <>
       <Button
         disabled={exit.isPending}
         onClick={() =>
-          exit.mutate(undefined, { onSuccess: () => window.location.reload() })
+          exit.mutate(undefined, {
+            onSuccess: () => window.location.replace("/"),
+          })
         }
       >
         Sign out

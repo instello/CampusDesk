@@ -1,13 +1,13 @@
 package in.campus.desk.backend.module.campus;
 
 import in.campus.desk.backend.common.exceptions.ApiProblemException;
+import in.campus.desk.backend.module.auth.Account;
+import in.campus.desk.backend.module.auth.AccountRepository;
 import in.campus.desk.backend.module.campus.dto.SubmitCampusAccessRequest;
 import in.campus.desk.backend.module.campus.entity.Campus;
 import in.campus.desk.backend.module.campus.entity.CampusAccessClarification;
-import in.campus.desk.backend.module.campus.entity.CampusAccessRequest;
 import in.campus.desk.backend.module.campus.entity.CampusAccessRequest.Status;
-import in.campus.desk.backend.module.campus.entity.CampusAccount;
-import in.campus.desk.backend.module.campus.repository.CampusAccountRepository;
+import in.campus.desk.backend.module.campus.entity.CampusAccessRequest;
 import in.campus.desk.backend.module.campus.service.CampusAccessService;
 import in.campus.desk.backend.module.platformAuth.PlatformAdmin;
 import in.campus.desk.backend.testcontainers.PostgresTestConfiguration;
@@ -33,13 +33,13 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 class CampusAccessListTest {
     private static final String EMAIL = "rep@example.edu";
     @Autowired CampusAccessService service;
-    @Autowired CampusAccountRepository accounts;
+    @Autowired AccountRepository accounts;
     @Autowired EntityManager entities;
     @Autowired ObjectMapper mapper;
 
     @Test
     void rejectsUnverifiedAccount() {
-        entities.persist(CampusAccount.builder().emailAddress(EMAIL).build());
+        entities.persist(Account.builder().emailAddress(EMAIL).build());
         assertUnauthorized();
     }
 
@@ -63,7 +63,9 @@ class CampusAccessListTest {
     @Test
     void includesOnlyTheUnansweredQuestion() {
         var request = submit(EMAIL);
-        var reviewer = PlatformAdmin.builder().email("clarification-reviewer@example.test").active(true).build();
+        var account = Account.builder().emailAddress("clarification-reviewer@example.test").build();
+        entities.persist(account);
+        var reviewer = PlatformAdmin.builder().account(account).email(account.getEmailAddress()).active(true).build();
         entities.persist(reviewer);
         entities.persist(CampusAccessClarification.builder().request(request).askedBy(reviewer)
                 .question("Previous question").reply("Answered").repliedAt(Instant.now()).build());

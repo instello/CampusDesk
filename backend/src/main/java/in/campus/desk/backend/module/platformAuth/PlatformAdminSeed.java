@@ -1,6 +1,6 @@
 package in.campus.desk.backend.module.platformAuth;
 
-import in.campus.desk.backend.module.auth.EmailAuthService;
+import in.campus.desk.backend.module.auth.AuthService;
 import in.campus.desk.backend.module.auth.dto.CodeRequest;
 import jakarta.validation.Validator;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,7 +29,7 @@ class PlatformAdminSeed implements ApplicationRunner {
         if (email.isBlank()) {
             return;
         }
-        String normalized = EmailAuthService.normalize(email);
+        String normalized = AuthService.normalize(email);
         if (!validator.validate(new CodeRequest(normalized)).isEmpty()) {
             throw new IllegalStateException("CAMPUSDESK_ADMIN_EMAIL must be a valid email address.");
         }

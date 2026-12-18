@@ -1,6 +1,5 @@
-package in.campus.desk.backend.module.campus.repository;
+package in.campus.desk.backend.module.auth;
 
-import in.campus.desk.backend.module.campus.entity.CampusAccount;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -11,20 +10,22 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface CampusAccountRepository extends JpaRepository<CampusAccount, UUID> {
-    Optional<CampusAccount> findByEmailAddressAndEmailVerifiedAtIsNotNull(String emailAddress);
+public interface AccountRepository extends JpaRepository<Account, UUID> {
+    Optional<Account> findByEmailAddressAndEmailVerifiedAtIsNotNull(String emailAddress);
+
+    Optional<Account> findByEmailAddress(String email);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<CampusAccount> findLockedByEmailAddressAndEmailVerifiedAtIsNotNull(String emailAddress);
+    Optional<Account> findLockedByEmailAddressAndEmailVerifiedAtIsNotNull(String emailAddress);
 
     @Transactional
     @Modifying
     @Query(value = """
-            INSERT INTO campus_accounts (id, email_address, email_verified_at, created_at)
-            VALUES (gen_random_uuid(), :email, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            INSERT INTO accounts (id, email_address, email_verified_at, created_at, updated_at, active, version)
+            VALUES (gen_random_uuid(), :email, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, true, 0)
             ON CONFLICT (email_address) DO UPDATE
             SET email_verified_at = EXCLUDED.email_verified_at
-            WHERE campus_accounts.email_verified_at IS NULL
+            WHERE accounts.email_verified_at IS NULL AND accounts.active
             """, nativeQuery = true)
     void verifyEmail(String email);
 }

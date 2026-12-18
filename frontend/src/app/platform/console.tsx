@@ -1,9 +1,10 @@
 "use client";
-import { LogOut, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { useSignOut } from "@/api/generated/platform";
+import { signInUrl } from "@/account-routing";
 import { ApiError } from "@/api/request";
+import { AccountMenu } from "@/components/account-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 
@@ -27,7 +28,11 @@ export function ReviewError({
               : "Couldn’t load the review. Check your connection and try again."}
       </p>
       {status === 401 ? (
-        <Button onClick={() => window.location.replace("/platform/sign-in")}>
+        <Button
+          onClick={() =>
+            window.location.replace(signInUrl(window.location.pathname))
+          }
+        >
           Sign in
         </Button>
       ) : (
@@ -58,7 +63,6 @@ export function Console({
   email: string;
   children: ReactNode;
 }) {
-  const logout = useSignOut();
   const wrap = "mx-auto max-w-6xl w-[92%]";
   return (
     <div className="bg-muted/60 min-h-dvh">
@@ -74,29 +78,9 @@ export function Console({
           <div className="ml-auto">
             <ThemeToggle />
           </div>
-          <div className="text-right hidden sm:block max-w-[45%]">
-            <p className="font-medium text-sm truncate">{email}</p>
-            <p className="text-xs text-muted-foreground">Platform admin</p>
-          </div>
-          <Button
-            variant="outline"
-            disabled={logout.isPending}
-            onClick={() =>
-              logout.mutate(undefined, {
-                onSuccess: () => window.location.replace("/platform/sign-in"),
-              })
-            }
-          >
-            <LogOut />
-            {logout.isPending ? "Signing out…" : "Sign out"}
-          </Button>
+          <AccountMenu email={email} />
         </div>
       </header>
-      {logout.isError && (
-        <p role="alert" className="p-4 text-center">
-          Sign-out failed. Please try again.
-        </p>
-      )}
       <main className={`${wrap} py-8 sm:py-10`}>{children}</main>
     </div>
   );

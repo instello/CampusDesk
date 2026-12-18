@@ -12,11 +12,24 @@ public interface PlatformAdminRepository extends JpaRepository<PlatformAdmin, St
      * @param email the platform admin’s email address.
      */
     @Transactional
+    default void provision(String email) {
+        provisionAccount(email);
+        grantAccess(email);
+    }
+
     @Modifying
     @Query(value = """
-            INSERT INTO platform_admins (email, active, version)
-            VALUES (:email, true, 0)
+            INSERT INTO accounts (id, email_address, created_at, updated_at, active, version)
+            VALUES (gen_random_uuid(), :email, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, true, 0)
+            ON CONFLICT (email_address) DO NOTHING
+            """, nativeQuery = true)
+    void provisionAccount(String email);
+
+    @Modifying
+    @Query(value = """
+            INSERT INTO platform_admins (email, account_id, active, version)
+            SELECT email_address, id, true, 0 FROM accounts WHERE email_address = :email
             ON CONFLICT (email) DO NOTHING
             """, nativeQuery = true)
-    void provision(String email);
+    void grantAccess(String email);
 }

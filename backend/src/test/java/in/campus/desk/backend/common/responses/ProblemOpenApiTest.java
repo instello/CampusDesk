@@ -1,18 +1,17 @@
 package in.campus.desk.backend.common.responses;
 
-import in.campus.desk.backend.module.campus.repository.CampusAccountRepository;
-import in.campus.desk.backend.module.campus.service.CampusReviewService;
+import in.campus.desk.backend.module.auth.AccountRepository;
 import in.campus.desk.backend.module.campus.repository.CampusAccessClarificationRepository;
 import in.campus.desk.backend.module.campus.repository.CampusAccessRequestRepository;
-import in.campus.desk.backend.module.platformAuth.PlatformAdminRepository;
+import in.campus.desk.backend.module.campus.service.CampusReviewService;
 import in.campus.desk.backend.module.campus.service.WorkspaceService;
+import in.campus.desk.backend.module.platformAuth.PlatformAdminRepository;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
 import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,13 +32,16 @@ class ProblemOpenApiTest {
     private WorkspaceService workspace;
 
     @MockitoBean
+    private in.campus.desk.backend.module.campus.repository.CampusMemberRepository members;
+
+    @MockitoBean
     private PlatformAdminRepository admins;
 
     @MockitoBean
     private CampusReviewService review;
 
     @MockitoBean
-    private CampusAccountRepository accounts;
+    private AccountRepository accounts;
 
     @MockitoBean
     private CampusAccessRequestRepository requests;
@@ -78,18 +80,18 @@ class ProblemOpenApiTest {
                 }
             }
         }
-        for (String base : new String[]{"/api/platform/auth", "/api/campus-access/auth", "/api/auth"}) {
+        for (String base : new String[]{"/api/auth"}) {
             var code = paths.get(base + "/code").at("/post/responses");
             var verify = paths.get(base + "/verify").at("/post/responses");
             var logout = paths.get(base + "/sign-out").at("/post/responses");
-            String success = base.contains("platform") ? "204" : "202";
-            assertThat(code.propertyNames()).containsExactlyInAnyOrder(success, "400", "403", "415", "429", "500");
-            assertThat(verify.propertyNames()).containsExactlyInAnyOrder("204", "400", "401", "403", "415", "429", "500");
+            String success = "202";
+            assertThat(code.propertyNames()).containsExactlyInAnyOrder(success, "400", "403", "415", "500");
+            assertThat(verify.propertyNames()).containsExactlyInAnyOrder("204", "400", "401", "403", "415", "500");
             assertThat(verify.at("/401/$ref").asString()).endsWith("/SignInCodeProblem");
             assertThat(logout.propertyNames()).containsExactlyInAnyOrder("204", "403", "500");
         }
         assertThat(paths.get("/api/csrf").at("/get/responses").propertyNames()).containsExactlyInAnyOrder("200", "500");
-        for (String path : new String[]{"/api/platform/auth/session", "/api/campus-access/requests"}) {
+        for (String path : new String[]{"/api/auth/session", "/api/campus-access/requests"}) {
             var responses = paths.get(path).at("/get/responses");
             assertThat(responses.propertyNames()).containsExactlyInAnyOrder("200", "401", "500");
             assertThat(responses.at("/401/$ref").asString()).endsWith("/SessionProblem");

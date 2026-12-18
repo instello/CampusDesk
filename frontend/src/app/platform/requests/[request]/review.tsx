@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { signInUrl } from "@/account-routing";
 import type {
   DecisionRequestDecision,
   ReviewDetail,
@@ -63,8 +64,9 @@ function DecisionPanel({
   const [action, setAction] = useState<DecisionRequestDecision | null>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const busy = mutation.isPending;
   async function decide() {
-    if (!action || mutation.isPending) return;
+    if (!action || busy) return;
     const value = text.trim();
     if (action !== "APPROVE" && !value) return;
     setError("");
@@ -86,9 +88,13 @@ function DecisionPanel({
           "The request changed or a workspace already exists. Review the latest details before deciding.",
         );
         await reload();
-      } else if (err instanceof ApiError && err.status === 401)
-        window.location.replace("/platform/sign-in");
-      else setError("Couldn’t save your decision. Please try again.");
+      } else if (err instanceof ApiError && err.status === 401) {
+        window.location.replace(signInUrl(window.location.pathname));
+      } else if (err instanceof ApiError && err.status === 403) {
+        setError("You no longer have permission to review this request.");
+      } else {
+        setError("Couldn’t save your decision. Please try again.");
+      }
     }
   }
   return (
@@ -107,7 +113,7 @@ function DecisionPanel({
                 key={key}
                 className="w-full h-11 mb-3"
                 variant={variant}
-                disabled={mutation.isPending}
+                disabled={busy}
                 onClick={() => {
                   setAction(key);
                   setError("");
@@ -143,7 +149,7 @@ function DecisionPanel({
       <Dialog
         open={!!action}
         onOpenChange={(open) => {
-          if (!open && !mutation.isPending) {
+          if (!open && !busy) {
             setAction(null);
             setError("");
           }
@@ -189,7 +195,7 @@ function DecisionPanel({
                 <Button
                   variant="outline"
                   type="button"
-                  disabled={mutation.isPending}
+                  disabled={busy}
                   onClick={() => {
                     setAction(null);
                     setError("");
@@ -199,12 +205,14 @@ function DecisionPanel({
                 </Button>
                 <Button
                   type="submit"
-                  disabled={
-                    mutation.isPending || (action !== "APPROVE" && !text.trim())
-                  }
+                  disabled={busy || (action !== "APPROVE" && !text.trim())}
                   variant={action === "DECLINE" ? "destructive" : "default"}
                 >
-                  {mutation.isPending ? "Saving…" : actions[action].title}
+                  {busy
+                    ? "Saving…"
+                    : action === "REQUEST_INFORMATION"
+                      ? "Send question"
+                      : actions[action].title}
                 </Button>
               </div>
             </form>

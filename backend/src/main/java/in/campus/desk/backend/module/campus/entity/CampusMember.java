@@ -1,10 +1,11 @@
 package in.campus.desk.backend.module.campus.entity;
 
+import in.campus.desk.backend.module.auth.Account;
 import jakarta.persistence.*;
 import lombok.*;
-
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+
 import java.time.Instant;
 import java.util.UUID;
 
@@ -16,7 +17,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @Table(
         name = "campus_members",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"campus_id","campus_account_id"})
+        uniqueConstraints = @UniqueConstraint(columnNames = {"campus_id","account_id"})
 )
 public class CampusMember {
 
@@ -29,13 +30,17 @@ public class CampusMember {
     private Campus campus;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "campus_account_id", nullable = false)
-    private CampusAccount campusAccount;
+    @JoinColumn(name = "account_id", nullable = false)
+    private Account account;
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     @Builder.Default
-    private Role role = Role.CAMPUS_STAFF;
+    private Role role = Role.STAFF;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean active = true;
 
     @CreationTimestamp
     private Instant createdAt;
@@ -45,6 +50,7 @@ public class CampusMember {
 
     public enum Role {
         CAMPUS_ADMIN,
-        CAMPUS_STAFF
+        STAFF,
+        STUDENT
     }
 }

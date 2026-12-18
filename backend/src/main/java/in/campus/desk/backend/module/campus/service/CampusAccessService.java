@@ -2,19 +2,19 @@ package in.campus.desk.backend.module.campus.service;
 
 import in.campus.desk.backend.common.exceptions.ApiProblemException;
 import in.campus.desk.backend.common.responses.ProblemCode;
+import in.campus.desk.backend.module.auth.AccountRepository;
 import in.campus.desk.backend.module.campus.dto.CampusAccessRequestList;
 import in.campus.desk.backend.module.campus.dto.CampusAccessRequestResponse;
 import in.campus.desk.backend.module.campus.dto.SubmitCampusAccessRequest;
 import in.campus.desk.backend.module.campus.entity.CampusAccessRequest;
 import in.campus.desk.backend.module.campus.repository.CampusAccessClarificationRepository;
 import in.campus.desk.backend.module.campus.repository.CampusAccessRequestRepository;
-import in.campus.desk.backend.module.campus.repository.CampusAccountRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.transaction.annotation.Isolation;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -28,7 +28,7 @@ import java.util.UUID;
 @Validated
 @RequiredArgsConstructor
 public class CampusAccessService {
-    private final CampusAccountRepository accounts;
+    private final AccountRepository accounts;
     private final CampusAccessRequestRepository requests;
     private final CampusAccessClarificationRepository clarifications;
 

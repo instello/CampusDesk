@@ -1,5 +1,6 @@
 package in.campus.desk.backend.module.campus.entity;
 
+import in.campus.desk.backend.module.auth.Account;
 import in.campus.desk.backend.module.platformAuth.PlatformAdmin;
 import jakarta.persistence.*;
 import lombok.*;
@@ -24,7 +25,7 @@ public class CampusAccessRequest {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "requester_id", nullable = false, updatable = false)
     @Setter(AccessLevel.NONE)
-    private CampusAccount requester;
+    private Account requester;
 
     @Column(nullable = false, unique = true, updatable = false)
     @Setter(AccessLevel.NONE)

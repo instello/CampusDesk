@@ -28,9 +28,7 @@ class ProblemResponseDocumentation {
                 api.setComponents(new Components());
             }
             Components components = api.getComponents();
-            components.addSecuritySchemes(SessionCookies.WORKSPACE, cookie(SessionCookies.WORKSPACE));
-            components.addSecuritySchemes(SessionCookies.PLATFORM, cookie(SessionCookies.PLATFORM));
-            components.addSecuritySchemes(SessionCookies.CAMPUS_SETUP, cookie(SessionCookies.CAMPUS_SETUP));
+            components.addSecuritySchemes(SessionCookies.SESSION, cookie(SessionCookies.SESSION));
 
             Schema<?> general = SpringDocAnnotationsUtils.extractSchema(
                     components, ProblemResponse.class, null, null, api.getSpecVersion());
@@ -49,8 +47,6 @@ class ProblemResponseDocumentation {
                     "The CSRF token is missing or invalid, or the caller lacks permission.", general));
             components.addResponses("UnsupportedMediaTypeProblem", problem(
                     "The request Content-Type is unsupported. Send the body as application/json.", general));
-            components.addResponses("RateLimitProblem", problem(
-                    "Too many sign-in attempts for this email or IP address. Try again later.", general));
             components.addResponses("InternalServerProblem", problem(
                     "An unexpected server error prevented the request from completing.", general));
 
@@ -72,11 +68,8 @@ class ProblemResponseDocumentation {
                 || method == HttpMethod.PATCH || method == HttpMethod.DELETE) {
             include(responses, "403", "ForbiddenProblem");
         }
-        if (method == HttpMethod.POST && (path.endsWith("/auth/code") || path.endsWith("/auth/verify"))) {
-            include(responses, "429", "RateLimitProblem");
-            if (path.endsWith("/auth/verify")) {
-                include(responses, "401", "SignInCodeProblem");
-            }
+        if (method == HttpMethod.POST && path.endsWith("/auth/verify")) {
+            include(responses, "401", "SignInCodeProblem");
         }
         include(responses, "500", "InternalServerProblem");
     }

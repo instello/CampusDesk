@@ -1,16 +1,18 @@
 package in.campus.desk.backend.module.platformAuth;
 
 import in.campus.desk.backend.common.exceptions.ApiProblemException;
+import in.campus.desk.backend.module.auth.AccountRepository;
 import in.campus.desk.backend.module.auth.AuthMailer;
+import in.campus.desk.backend.module.auth.AuthService;
 import in.campus.desk.backend.module.campus.dto.CampusReview.Decision;
 import in.campus.desk.backend.module.campus.dto.CampusReview.DecisionRequest;
 import in.campus.desk.backend.module.campus.dto.SubmitCampusAccessRequest;
+import in.campus.desk.backend.module.campus.entity.Campus;
 import in.campus.desk.backend.module.campus.entity.CampusAccessRequest.Status;
 import in.campus.desk.backend.module.campus.entity.CampusMember;
 import in.campus.desk.backend.module.campus.repository.*;
 import in.campus.desk.backend.module.campus.service.CampusAccessService;
 import in.campus.desk.backend.module.campus.service.CampusReviewService;
-import in.campus.desk.backend.module.campus.service.CampusAuthService;
 import in.campus.desk.backend.notifications.Mailer;
 import in.campus.desk.backend.testcontainers.PostgresTestConfiguration;
 import in.campus.desk.backend.testcontainers.RedisTestConfiguration;
@@ -25,6 +27,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.UUID;
@@ -46,10 +49,9 @@ class CampusReviewTest {
     private static final String ADMIN = "review@example.test";
     private static final String PATH = "/api/platform/campus-access/requests";
     @Autowired AuthService auth;
-    @Autowired CampusAccountRepository accounts;
+    @Autowired AccountRepository accounts;
     @Autowired PlatformAdminRepository admins;
     @Autowired CampusAccessService access;
-    @Autowired CampusAuthService setup;
     @Autowired CampusReviewService review;
     @Autowired CampusMemberRepository members;
     @Autowired CampusRepository campuses;
@@ -57,6 +59,36 @@ class CampusReviewTest {
     @Autowired ObjectMapper mapper;
     @MockitoBean AuthMailer codes;
     @MockitoBean Mailer mailer;
+
+    @Test
+    @Transactional
+    void oneAccountHasIndependentRolesAndLosesOnlyRevokedAccess() throws Exception {
+        String email = "multi@example.edu";
+        var session = signIn(email);
+        admins.provision(email);
+        var account = accounts.findByEmailAddress(email).orElseThrow();
+        for (var role : java.util.List.of(CampusMember.Role.STAFF, CampusMember.Role.STUDENT)) {
+            var slug = role.name().toLowerCase(java.util.Locale.ROOT);
+            var campus = campuses.save(Campus.builder().name(slug).slug(slug).campusKey(slug)
+                    .officialWebsite("https://example.edu").location("City").build());
+            members.saveAndFlush(CampusMember.builder().campus(campus).account(account).role(role).build());
+            mvc.perform(get("/api/campuses/" + slug).cookie(session)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.role").value(role.name()));
+        }
+        mvc.perform(get("/api/auth/session").cookie(session)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.platformAdmin").value(true))
+                .andExpect(jsonPath("$.memberships.length()").value(2));
+        admins.findById(email).orElseThrow().setActive(false);
+        admins.flush();
+        mvc.perform(get(PATH).cookie(session)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/campuses/student").cookie(session)).andExpect(status().isOk());
+        account.setActive(false);
+        accounts.flush();
+        mvc.perform(get("/api/auth/session").cookie(session)).andExpect(status().isUnauthorized());
+        account.setActive(true);
+        accounts.flush();
+        mvc.perform(get("/api/campuses/staff").cookie(session)).andExpect(status().isUnauthorized());
+    }
 
     @Test
     void reviewRequiresPlatformSessionAndPreservesTheConversation() throws Exception {
@@ -72,6 +104,8 @@ class CampusReviewTest {
         mvc.perform(post(url + "/decision").cookie(session)).andExpect(status().isForbidden());
         mvc.perform(decide(url, session, new DecisionRequest(Decision.DECLINE, null, "  ")))
                 .andExpect(status().isBadRequest());
+        mvc.perform(decide(PATH + "/" + UUID.randomUUID(), session, new DecisionRequest(Decision.APPROVE, null, null)))
+                .andExpect(status().isNotFound());
         mvc.perform(decide(url, session, new DecisionRequest(Decision.REQUEST_INFORMATION, "Who approved?", null)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("NEEDS_INFORMATION"));
         verify(mailer).sendSimpleEmail(eq(owner), anyString(), contains("Who approved?"));
@@ -90,8 +124,43 @@ class CampusReviewTest {
     }
 
     @Test
+    void repeatedSignInAttemptsStillRequireTheLatestValidCode() throws Exception {
+        String email = "resend@example.edu";
+        for (int i = 0; i < 4; i++) {
+            mvc.perform(memberPost("/code", java.util.Map.of("email", email))).andExpect(status().isAccepted());
+        }
+        var code = ArgumentCaptor.forClass(String.class);
+        verify(codes, org.mockito.Mockito.times(4)).sendOneTimeCodeEmail(eq(email), code.capture());
+        String wrong = "000000".equals(code.getValue()) ? "111111" : "000000";
+        for (int i = 0; i < 6; i++) {
+            mvc.perform(memberPost("/verify", java.util.Map.of("email", email, "code", wrong)))
+                    .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(memberPost("/verify", java.util.Map.of("email", email, "code", code.getValue())))
+                .andExpect(status().isNoContent()).andExpect(cookie().exists("session"));
+    }
+
+    @Test
+    @Transactional
+    void approvalUsesOnlyTheActiveAdminSessionAndCsrf() throws Exception {
+        var url = PATH + "/" + submit("approval@example.edu", "Central Campus");
+        var decision = new DecisionRequest(Decision.APPROVE, null, null);
+        mvc.perform(decide(url, signIn("approval@example.edu"), decision)).andExpect(status().isForbidden());
+        var admin = login();
+        org.mockito.Mockito.clearInvocations(codes);
+        mvc.perform(decide(url, admin, decision)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+        org.mockito.Mockito.verifyNoInteractions(codes);
+    }
+
+    @Test
     void concurrentApprovalsGrantOnlyOneMembershipAndEmailTheSameWorkspaceLink() throws Exception {
         admins.provision(ADMIN);
+        var one = signIn("one@example.edu");
+        var two = signIn("two@example.edu");
+        mvc.perform(get("/api/auth/session").cookie(one))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.memberships").isEmpty())
+                .andExpect(jsonPath("$.platformAdmin").value(false));
         var first = submit("one@example.edu", "North Campus");
         var second = submit("two@example.edu", "north  campus");
         var start = new CyclicBarrier(2);
@@ -108,33 +177,41 @@ class CampusReviewTest {
             assertThat(members.findAll()).singleElement().satisfies(member -> {
                 assertThat(member.getRole()).isEqualTo(CampusMember.Role.CAMPUS_ADMIN);
                 assertThat(member.getCampus().getId()).isEqualTo(item.campusId());
-                assertThat(member.getCampusAccount().getId()).isEqualTo(accounts
+                assertThat(member.getAccount().getId()).isEqualTo(accounts
                         .findByEmailAddressAndEmailVerifiedAtIsNotNull(owner).orElseThrow().getId());
             });
             verify(mailer).sendSimpleEmail(eq(owner), anyString(), contains(item.workspaceUrl()));
             verify(mailer).sendSimpleEmail(anyString(), anyString(), anyString());
-            verifyWorkspaceAccess(owner, item.campusSlug());
+            verifyWorkspaceAccess(owner, item.campusSlug(), won ? one : two);
         }
     }
 
-    private void verifyWorkspaceAccess(String owner, String slug) throws Exception {
-        String url = "/api/campuses/" + slug;
-        setup.requestCode(owner, "192.0.2.2");
+    private Cookie signIn(String owner) {
+        auth.requestCode(owner);
         var code = ArgumentCaptor.forClass(String.class);
         verify(codes).sendOneTimeCodeEmail(eq(owner), code.capture());
-        String token = setup.verify(owner, code.getValue(), "192.0.2.2", null);
-        mvc.perform(get(url).cookie(new Cookie("campus_setup_session", token), new Cookie("session", token)))
-                .andExpect(status().isUnauthorized());
-        mvc.perform(memberPost("/code", java.util.Map.of("email", owner))).andExpect(status().isAccepted());
-        org.mockito.Mockito.verify(codes, org.mockito.Mockito.times(2)).sendOneTimeCodeEmail(eq(owner), code.capture());
-        var session = mvc.perform(memberPost("/verify", java.util.Map.of("email", owner, "code", code.getValue())))
-                .andExpect(status().isNoContent()).andReturn().getResponse().getCookie("session");
+        String token = auth.verify(owner, code.getValue(), null);
+        return new Cookie("session", token);
+    }
+
+    private void verifyWorkspaceAccess(String owner, String slug, Cookie session) throws Exception {
+        String url = "/api/campuses/" + slug;
+        mvc.perform(get("/api/auth/session").cookie(session)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberships[0].slug").value(slug));
+        mvc.perform(get(PATH).cookie(session)).andExpect(status().isForbidden());
         mvc.perform(get(url).cookie(session)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("CAMPUS_ADMIN")).andExpect(jsonPath("$.email").value(owner));
         mvc.perform(get("/api/campuses/different-campus").cookie(session)).andExpect(status().isForbidden());
+        var membership = members.findAll().getFirst();
+        mvc.perform(get("/api/campuses/" + membership.getCampus().getId()).cookie(session)).andExpect(status().isOk());
+        membership.setActive(false);
+        members.save(membership);
+        mvc.perform(get(url).cookie(session)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/auth/session").cookie(session)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberships").isEmpty());
         mvc.perform(memberPost("/sign-out", java.util.Map.of()).cookie(session)).andExpect(status().isNoContent());
         mvc.perform(get(url).cookie(session)).andExpect(status().isUnauthorized());
-        assertThat(setup.sessionEmail(token)).contains(owner);
+        assertThat(auth.sessionEmail(session.getValue())).isEmpty();
     }
 
     private MockHttpServletRequestBuilder memberPost(String path, Object body) throws Exception {
@@ -162,10 +239,10 @@ class CampusReviewTest {
 
     private Cookie login() {
         admins.provision(ADMIN);
-        auth.requestCode(ADMIN, "192.0.2.1");
+        auth.requestCode(ADMIN);
         var code = ArgumentCaptor.forClass(String.class);
         verify(codes).sendOneTimeCodeEmail(eq(ADMIN), code.capture());
-        return new Cookie("platform_session", auth.verify(ADMIN, code.getValue(), "192.0.2.1", null));
+        return new Cookie("session", auth.verify(ADMIN, code.getValue(), null));
     }
 
     private MockHttpServletRequestBuilder decide(String url, Cookie session, DecisionRequest body) throws Exception {

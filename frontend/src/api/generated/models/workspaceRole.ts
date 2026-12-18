@@ -10,5 +10,6 @@ export type WorkspaceRole = typeof WorkspaceRole[keyof typeof WorkspaceRole];
 
 export const WorkspaceRole = {
   CAMPUS_ADMIN: 'CAMPUS_ADMIN',
-  CAMPUS_STAFF: 'CAMPUS_STAFF',
+  STAFF: 'STAFF',
+  STUDENT: 'STUDENT',
 } as const;

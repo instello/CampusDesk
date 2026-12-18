@@ -4,7 +4,10 @@ const target = process.env.OPENAPI_URL ?? "http://127.0.0.1:8080/v3/api-docs";
 
 export default defineConfig({
   server: {
-    input: { target, filters: { operationIds: ["session", "openWorkspace"] } },
+    input: {
+      target,
+      filters: { operationIds: ["session", "openWorkspace", "listMyRequests"] },
+    },
     output: {
       target: "./src/api/generated/server.ts",
       client: "fetch",

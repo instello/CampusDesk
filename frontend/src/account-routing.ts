@@ -1,0 +1,56 @@
+import type { SessionResponse } from "@/api/generated/models";
+
+export function safeNext(value: unknown) {
+  if (typeof value !== "string") return;
+  if (
+    value === "/platform" ||
+    value === "/setup" ||
+    value === "/workspaces" ||
+    value === "/getting-started"
+  )
+    return value;
+  if (
+    /^\/campuses\/[a-z0-9-]+$/.test(value) ||
+    /^\/platform\/requests\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
+      value,
+    )
+  )
+    return value;
+}
+
+export function signInUrl(next: string) {
+  return safeNext(next) ? `/sign-in?next=${next}` : "/sign-in";
+}
+
+export function destinations(account: SessionResponse) {
+  const entries = account.platformAdmin
+    ? [{ href: "/platform", name: "Platform console", role: "Platform Admin" }]
+    : [];
+  for (const member of account.memberships ?? []) {
+    const campus = member.slug || member.campusId;
+    if (!campus || !member.role || !member.campusName) continue;
+    entries.push({
+      href: `/campuses/${encodeURIComponent(campus)}`,
+      name: member.campusName,
+      role: {
+        CAMPUS_ADMIN: "Campus Admin",
+        STAFF: "Staff",
+        STUDENT: "Student",
+      }[member.role],
+    });
+  }
+  return entries;
+}
+
+export async function destination(
+  account: SessionResponse,
+  next: unknown,
+  hasRequest: () => Promise<boolean>,
+) {
+  const requested = safeNext(next);
+  if (requested) return requested;
+  const entries = destinations(account);
+  if (entries.length > 1) return "/workspaces";
+  if (entries.length === 1) return entries[0].href;
+  return (await hasRequest()) ? "/setup" : "/getting-started";
+}

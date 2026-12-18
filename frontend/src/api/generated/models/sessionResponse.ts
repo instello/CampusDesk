@@ -4,7 +4,11 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { Membership } from './membership';
 
 export interface SessionResponse {
+  id?: string;
   email?: string;
+  platformAdmin?: boolean;
+  memberships?: Membership[];
 }

@@ -1,0 +1,74 @@
+import { expect, test } from "bun:test";
+import {
+  destination,
+  destinations,
+  safeNext,
+  signInUrl,
+} from "../src/account-routing";
+
+const staff = { campusName: "West College", slug: "west", role: "STAFF" };
+const student = { campusName: "East College", slug: "east", role: "STUDENT" };
+const admin = { platformAdmin: true };
+const mixed = { ...admin, memberships: [staff] };
+const skipLookup = async () => {
+  throw new Error("Unexpected request lookup");
+};
+
+test("one destination opens directly", async () => {
+  expect(await destination(admin, undefined, skipLookup)).toBe("/platform");
+  expect(
+    await destination({ memberships: [student] }, undefined, skipLookup),
+  ).toBe("/campuses/east");
+});
+
+test("multiple destinations include both the platform and campuses", async () => {
+  expect(await destination(mixed, undefined, skipLookup)).toBe("/workspaces");
+  const campuses = { memberships: [staff, student] };
+  expect(await destination(campuses, undefined, skipLookup)).toBe(
+    "/workspaces",
+  );
+  expect(destinations(campuses).map((entry) => entry.role)).toEqual([
+    "Staff",
+    "Student",
+  ]);
+  expect(destinations(mixed).map((entry) => entry.href)).toEqual([
+    "/platform",
+    "/campuses/west",
+  ]);
+});
+
+test("a request without workspace access opens setup, otherwise show getting started", async () => {
+  expect(await destination({}, undefined, async () => true)).toBe("/setup");
+  expect(await destination({}, undefined, async () => false)).toBe(
+    "/getting-started",
+  );
+});
+
+test("explicit setup or protected links take priority over automatic selection", async () => {
+  for (const path of [
+    "/setup",
+    "/platform",
+    "/platform/requests/3348d417-2e40-4413-a446-4899a5cd6af0",
+    "/campuses/west",
+  ]) {
+    expect(signInUrl(path)).toBe(`/sign-in?next=${path}`);
+    expect(await destination(mixed, path, skipLookup)).toBe(path);
+  }
+});
+
+test("invalid, ambiguous and external return paths fall back to the account destination", async () => {
+  for (const path of [
+    "https://example.org",
+    "//example.org",
+    "/\\example.org",
+    "/sign-in",
+    "/setup?next=//example.org",
+    "/campuses/../platform",
+    "/campuses/%2f",
+    "/platform/sign-in",
+    ["/setup", "/platform"],
+  ]) {
+    expect(safeNext(path)).toBeUndefined();
+    expect(await destination(admin, path, skipLookup)).toBe("/platform");
+  }
+});

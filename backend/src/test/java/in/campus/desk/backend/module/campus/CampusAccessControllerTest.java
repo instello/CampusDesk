@@ -1,11 +1,11 @@
 package in.campus.desk.backend.module.campus;
 
 import in.campus.desk.backend.module.auth.AuthMailer;
+import in.campus.desk.backend.module.auth.AuthService;
 import in.campus.desk.backend.module.campus.entity.CampusAccessClarification;
 import in.campus.desk.backend.module.campus.entity.CampusAccessRequest.Status;
 import in.campus.desk.backend.module.campus.repository.CampusAccessClarificationRepository;
 import in.campus.desk.backend.module.campus.repository.CampusAccessRequestRepository;
-import in.campus.desk.backend.module.campus.service.CampusAuthService;
 import in.campus.desk.backend.module.platformAuth.PlatformAdminRepository;
 import in.campus.desk.backend.testcontainers.PostgresTestConfiguration;
 import in.campus.desk.backend.testcontainers.RedisTestConfiguration;
@@ -45,7 +45,7 @@ class CampusAccessControllerTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
-    @Autowired CampusAuthService auth;
+    @Autowired AuthService auth;
     @Autowired CampusAccessRequestRepository requests;
     @Autowired CampusAccessClarificationRepository clarifications;
     @Autowired PlatformAdminRepository admins;
@@ -181,9 +181,9 @@ class CampusAccessControllerTest {
 
     private Cookie signIn(String email) {
         var code = ArgumentCaptor.forClass(String.class);
-        auth.requestCode(email, "192.0.2.1");
+        auth.requestCode(email);
         verify(mailer).sendOneTimeCodeEmail(eq(email), code.capture());
-        return new Cookie("campus_setup_session", auth.verify(email, code.getValue(), "192.0.2.1", null));
+        return new Cookie("session", auth.verify(email, code.getValue(), null));
     }
 
     private MockHttpServletRequestBuilder submit(String body) throws Exception {

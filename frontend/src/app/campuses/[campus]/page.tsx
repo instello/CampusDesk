@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { signInUrl } from "@/account-routing";
 import { openWorkspace } from "@/api/generated/server";
 import { ApiError } from "@/api/request";
-import SignInForm from "@/components/email-sign-in";
+import { AccountMenu } from "@/components/account-menu";
+import SignOut from "@/components/sign-out";
 import { ThemeToggle } from "@/components/theme-toggle";
-import MemberSignOut from "./sign-out";
 
 export const metadata = { title: "Campus workspace | CampusDesk" };
 type Props = { params: Promise<{ campus: string }> };
@@ -18,25 +19,32 @@ async function Workspace({ params }: Props) {
     return (
       <div className="space-y-5 wrap-anywhere">
         <span className="rounded-full text-sm font-medium bg-secondary text-secondary-foreground px-3 py-1">
-          {member.role === "CAMPUS_ADMIN" ? "Campus Admin" : "Campus Staff"}
+          {member.role === "CAMPUS_ADMIN"
+            ? "Campus Admin"
+            : member.role === "STUDENT"
+              ? "Student"
+              : "Staff"}
         </span>
         <h1 className="text-3xl font-semibold">{member.name}</h1>
         <p>{member.location}</p>
         <p className="text-sm text-muted-foreground">
           Signed in as {member.email}
         </p>
-        <MemberSignOut />
+        <AccountMenu email={member.email ?? ""} />
       </div>
     );
   } catch (error) {
     if (error instanceof ApiError && error.status === 401)
-      return <SignInForm flow="member" />;
+      redirect(signInUrl(`/campuses/${campus}`));
     if (error instanceof ApiError && error.status === 403)
       return (
         <div className="space-y-5">
           <h1 className="text-2xl font-semibold">No access to this campus</h1>
           <p>Sign out and use the email linked to this workspace.</p>
-          <MemberSignOut />
+          <Link className="block text-primary" href="/workspaces">
+            My workspaces
+          </Link>
+          <SignOut />
         </div>
       );
     return (

@@ -5,8 +5,29 @@
  * OpenAPI spec version: v0
  */
 import { serverRequest } from '../server-request';
-export interface SessionResponse {
-  email?: string;
+export type ItemStatus = typeof ItemStatus[keyof typeof ItemStatus];
+
+
+export const ItemStatus = {
+  PENDING_REVIEW: 'PENDING_REVIEW',
+  APPROVED: 'APPROVED',
+  NEEDS_INFORMATION: 'NEEDS_INFORMATION',
+  DECLINED: 'DECLINED',
+} as const;
+
+export interface Item {
+  id?: string;
+  campusName?: string;
+  status?: ItemStatus;
+  question?: string;
+  reason?: string;
+  campusId?: string;
+  campusSlug?: string;
+  workspaceUrl?: string;
+}
+
+export interface CampusAccessRequestList {
+  items?: Item[];
 }
 
 export type WorkspaceRole = typeof WorkspaceRole[keyof typeof WorkspaceRole];
@@ -14,7 +35,8 @@ export type WorkspaceRole = typeof WorkspaceRole[keyof typeof WorkspaceRole];
 
 export const WorkspaceRole = {
   CAMPUS_ADMIN: 'CAMPUS_ADMIN',
-  CAMPUS_STAFF: 'CAMPUS_STAFF',
+  STAFF: 'STAFF',
+  STUDENT: 'STUDENT',
 } as const;
 
 export interface Workspace {
@@ -23,6 +45,29 @@ export interface Workspace {
   location?: string;
   email?: string;
   role?: WorkspaceRole;
+}
+
+export type MembershipRole = typeof MembershipRole[keyof typeof MembershipRole];
+
+
+export const MembershipRole = {
+  CAMPUS_ADMIN: 'CAMPUS_ADMIN',
+  STAFF: 'STAFF',
+  STUDENT: 'STUDENT',
+} as const;
+
+export interface Membership {
+  campusId?: string;
+  campusName?: string;
+  slug?: string;
+  role?: MembershipRole;
+}
+
+export interface SessionResponse {
+  id?: string;
+  email?: string;
+  platformAdmin?: boolean;
+  memberships?: Membership[];
 }
 
 /**
@@ -41,7 +86,6 @@ export const ProblemResponseCode = {
   CONFLICT: 'CONFLICT',
   CONTENT_TOO_LARGE: 'CONTENT_TOO_LARGE',
   UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
-  TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
   INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
   NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
@@ -79,20 +123,20 @@ export type InternalServerProblemResponse = ProblemResponse;
  */
 export type ForbiddenProblemResponse = ProblemResponse;
 
-export const getSessionUrl = () => {
+export const getListMyRequestsUrl = () => {
 
 
 
 
-  return `/api/platform/auth/session`
+  return `/api/campus-access/requests`
 }
 
 /**
- * @summary Get the current platform admin session
+ * @summary List my campus access requests
  */
-export const session = async ( options?: Parameters<typeof serverRequest>[1]): Promise<SessionResponse> => {
+export const listMyRequests = async ( options?: Parameters<typeof serverRequest>[1]): Promise<CampusAccessRequestList> => {
 
-  return serverRequest<SessionResponse>(getSessionUrl(),
+  return serverRequest<CampusAccessRequestList>(getListMyRequestsUrl(),
   {
     ...options,
     method: 'GET'
@@ -112,11 +156,32 @@ export const getOpenWorkspaceUrl = (campus: string,) => {
 }
 
 /**
- * @summary Open a campus workspace by slug
+ * @summary Open a campus workspace by ID or slug
  */
 export const openWorkspace = async (campus: string, options?: Parameters<typeof serverRequest>[1]): Promise<Workspace> => {
 
   return serverRequest<Workspace>(getOpenWorkspaceUrl(campus),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSessionUrl = () => {
+
+
+
+
+  return `/api/auth/session`
+}
+
+export const session = async ( options?: Parameters<typeof serverRequest>[1]): Promise<SessionResponse> => {
+
+  return serverRequest<SessionResponse>(getSessionUrl(),
   {
     ...options,
     method: 'GET'

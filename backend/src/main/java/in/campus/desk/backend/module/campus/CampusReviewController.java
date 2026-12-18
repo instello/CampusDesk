@@ -22,7 +22,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping(value = "/api/platform/campus-access/requests", produces = MediaType.APPLICATION_JSON_VALUE)
-@SecurityRequirement(name = SessionCookies.PLATFORM)
+@SecurityRequirement(name = SessionCookies.SESSION)
 @Tag(name = "CampusReview", description = "Platform admin review of campus setup requests.")
 @RequiredArgsConstructor
 public class CampusReviewController {

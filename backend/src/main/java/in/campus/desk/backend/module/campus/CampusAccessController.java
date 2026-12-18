@@ -31,7 +31,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/campus-access")
 @Tag(name = "CampusAccess", description = "Campus setup requests for the verified representative.")
-@SecurityRequirement(name = SessionCookies.CAMPUS_SETUP)
+@SecurityRequirement(name = SessionCookies.SESSION)
 @RequiredArgsConstructor
 public class CampusAccessController {
     private final CampusAccessService access;

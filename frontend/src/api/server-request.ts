@@ -8,9 +8,7 @@ export async function serverRequest<T>(
 ): Promise<T> {
   const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8080";
   const headers = new Headers(options.headers);
-  const name = path.startsWith("/api/campuses/")
-    ? "session"
-    : "platform_session";
+  const name = "session";
   const session = (await cookies()).get(name);
   if (session)
     headers.set("cookie", `${name}=${encodeURIComponent(session.value)}`);

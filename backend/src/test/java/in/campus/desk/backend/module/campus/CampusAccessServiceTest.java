@@ -1,13 +1,13 @@
 package in.campus.desk.backend.module.campus;
 
 import in.campus.desk.backend.common.exceptions.ApiProblemException;
+import in.campus.desk.backend.module.auth.Account;
+import in.campus.desk.backend.module.auth.AccountRepository;
 import in.campus.desk.backend.module.campus.dto.SubmitCampusAccessRequest;
 import in.campus.desk.backend.module.campus.entity.CampusAccessRequest.Status;
-import in.campus.desk.backend.module.campus.entity.CampusAccount;
 import in.campus.desk.backend.module.campus.repository.CampusAccessRequestRepository;
-import in.campus.desk.backend.module.campus.repository.CampusAccountRepository;
-import in.campus.desk.backend.module.campus.service.CampusAccessService;
 import in.campus.desk.backend.module.campus.service.CampusAccessService.Submission;
+import in.campus.desk.backend.module.campus.service.CampusAccessService;
 import in.campus.desk.backend.testcontainers.PostgresTestConfiguration;
 import in.campus.desk.backend.testcontainers.RedisTestConfiguration;
 import jakarta.validation.ConstraintViolationException;
@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
+@SpringBootTest(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "campusdesk.platform.seed-email="})
 @Import({PostgresTestConfiguration.class, RedisTestConfiguration.class})
 class CampusAccessServiceTest {
     private static final String EMAIL = "rep@example.edu";
@@ -38,7 +38,7 @@ class CampusAccessServiceTest {
             "Another Person", "Director", "Other", "https://other.edu", "Other City");
 
     @Autowired CampusAccessService service;
-    @Autowired CampusAccountRepository accounts;
+    @Autowired AccountRepository accounts;
     @Autowired CampusAccessRequestRepository requests;
 
     @AfterEach
@@ -50,7 +50,7 @@ class CampusAccessServiceTest {
     @Test
     void requiresAnExistingVerifiedAccount() {
         assertUnauthorized();
-        accounts.save(CampusAccount.builder().emailAddress(EMAIL).build());
+        accounts.save(Account.builder().emailAddress(EMAIL).build());
         assertUnauthorized();
         assertThat(requests.count()).isZero();
     }

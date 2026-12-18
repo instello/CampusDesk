@@ -44,7 +44,9 @@ to check that the server returns JSON.
 
 ### 2. Start the frontend
 
-In the second terminal, install dependencies and start the development server.
+Open a second terminal at the `CampusDesk` repository root. **Run `bun install`
+inside `CampusDesk/frontend`**, where `package.json` and `bun.lock` are located.
+Start the development server from that same folder.
 
 ```sh
 cd frontend

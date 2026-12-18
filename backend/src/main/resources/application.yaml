@@ -6,9 +6,9 @@ spring:
     import: "optional:file:./backend/.env[.properties],optional:file:./.env[.properties]"
 
   datasource:
-    url: ${POSTGRES_URL:${URL}}
-    username: ${USERNAME:}
-    password: ${PASSWORD:}
+    url: ${POSTGRES_URL}
+    username: ${POSTGRES_USERNAME:}
+    password: ${POSTGRES_PASSWORD:}
 
   liquibase:
     enabled: false

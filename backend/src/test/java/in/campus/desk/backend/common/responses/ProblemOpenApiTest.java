@@ -4,6 +4,7 @@ import in.campus.desk.backend.module.auth.AccountRepository;
 import in.campus.desk.backend.module.campus.repository.CampusAccessClarificationRepository;
 import in.campus.desk.backend.module.campus.repository.CampusAccessRequestRepository;
 import in.campus.desk.backend.module.campus.service.CampusReviewService;
+import in.campus.desk.backend.module.campus.service.StudentService;
 import in.campus.desk.backend.module.campus.service.WorkspaceService;
 import in.campus.desk.backend.module.platformAuth.PlatformAdminRepository;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration")
 @AutoConfigureMockMvc
 class ProblemOpenApiTest {
+    @MockitoBean
+    private StudentService studentService;
 
     @MockitoBean
     private WorkspaceService workspace;

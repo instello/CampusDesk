@@ -62,6 +62,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,
                                 "/api/auth/code", "/api/auth/verify", "/api/auth/sign-out").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/session").authenticated()
+                        .requestMatchers("/api/campuses/{campus}/students/**").authenticated()
                         .requestMatchers(memberRoute, campusRequests).authenticated()
                         .requestMatchers(platform).hasRole("PLATFORM_ADMIN")
                         .anyRequest().denyAll())

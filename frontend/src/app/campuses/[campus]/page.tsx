@@ -7,6 +7,7 @@ import { openWorkspace } from "@/api/generated/server";
 import { ApiError } from "@/api/request";
 import { AccountMenu } from "@/components/account-menu";
 import SignOut from "@/components/sign-out";
+import { Students } from "@/components/students";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata = { title: "Campus workspace | CampusDesk" };
@@ -31,6 +32,9 @@ async function Workspace({ params }: Props) {
           Signed in as {member.email}
         </p>
         <AccountMenu email={member.email ?? ""} />
+        {member.role === "CAMPUS_ADMIN" && (
+          <Students key={campus} campus={campus} />
+        )}
       </div>
     );
   } catch (error) {
@@ -40,7 +44,10 @@ async function Workspace({ params }: Props) {
       return (
         <div className="space-y-5">
           <h1 className="text-2xl font-semibold">No access to this campus</h1>
-          <p>Sign out and use the email linked to this workspace.</p>
+          <p>
+            Use the email linked to this workspace. If you need student access,
+            contact your Campus Admin.
+          </p>
           <Link className="block text-primary" href="/workspaces">
             My workspaces
           </Link>
@@ -56,11 +63,11 @@ async function Workspace({ params }: Props) {
 }
 export default function Page({ params }: Props) {
   return (
-    <main className="min-h-dvh p-6 bg-muted/50 grid place-items-center">
+    <main className="min-h-dvh px-4 pt-16 pb-6 bg-muted/50 grid place-items-center">
       <div className="absolute top-5 right-5">
         <ThemeToggle />
       </div>
-      <div className="max-w-lg w-full rounded-3xl bg-card shadow-sm border overflow-hidden">
+      <div className="max-w-lg has-[section]:max-w-3xl w-full rounded-3xl bg-card shadow-sm border overflow-hidden">
         <div className="p-7 sm:p-14">
           <Link href="/">
             <Image

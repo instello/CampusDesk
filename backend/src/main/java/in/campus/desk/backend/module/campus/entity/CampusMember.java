@@ -17,7 +17,10 @@ import java.util.UUID;
 @NoArgsConstructor
 @Table(
         name = "campus_members",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"campus_id","account_id"})
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = {"campus_id", "account_id"}),
+                @UniqueConstraint(columnNames = {"id", "campus_id"})
+        }
 )
 public class CampusMember {
 

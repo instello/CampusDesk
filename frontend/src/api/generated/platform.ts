@@ -30,18 +30,23 @@ import type {
   ClarificationReplyRequest,
   CodeRequest,
   CodeResponse,
+  CreateStudent,
   CsrfResponse,
+  DeactivateStudent,
   DecisionRequest,
   DecisionResult,
   ForbiddenProblemResponse,
   InternalServerProblemResponse,
   ListReviewsParams,
+  ListStudentsParams,
   ProblemResponse,
   ReviewDetail,
   ReviewQueue,
   SessionProblemResponse,
   SessionResponse,
   SignInCodeProblemResponse,
+  StudentPage,
+  StudentView,
   SubmitCampusAccessRequest,
   UnsupportedMediaTypeProblemResponse,
   VerifyRequest,
@@ -159,6 +164,185 @@ export const useDecideReview = <TError = BadRequestProblemResponse | SessionProb
         TContext
       > => {
       return useMutation(getDecideReviewMutationOptions(options), queryClient);
+    }
+
+export const getListStudentsUrl = (campus: string,
+    params?: ListStudentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/campuses/${campus}/students?${stringifiedParams}` : `/api/campuses/${campus}/students`
+}
+
+export const listStudents = async (campus: string,
+    params?: ListStudentsParams, options?: Parameters<typeof apiRequest>[1]): Promise<StudentPage> => {
+
+  return apiRequest<StudentPage>(getListStudentsUrl(campus,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListStudentsQueryKey = (campus: string,
+    params?: ListStudentsParams,) => {
+    const queryKey = [
+    `/api/campuses/${campus}/students`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listStudents>>, BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>;
+    }
+
+
+export const getListStudentsQueryOptions = <TData = Awaited<ReturnType<typeof listStudents>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>(campus: string,
+    params?: ListStudentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStudents>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListStudentsQueryKey(campus,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStudents>>> = ({ signal }) => listStudents(campus,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: campus !== null && campus !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStudents>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError> }
+}
+
+export type ListStudentsQueryResult = NonNullable<Awaited<ReturnType<typeof listStudents>>>
+export type ListStudentsQueryError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse
+
+
+export function useListStudents<TData = Awaited<ReturnType<typeof listStudents>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    params: undefined |  ListStudentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStudents>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStudents>>,
+          TError,
+          Awaited<ReturnType<typeof listStudents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError> }
+export function useListStudents<TData = Awaited<ReturnType<typeof listStudents>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    params?: ListStudentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStudents>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStudents>>,
+          TError,
+          Awaited<ReturnType<typeof listStudents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError> }
+export function useListStudents<TData = Awaited<ReturnType<typeof listStudents>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    params?: ListStudentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStudents>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError> }
+export function useListStudents<TData = Awaited<ReturnType<typeof listStudents>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    params?: ListStudentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStudents>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError> } {
+
+  const queryOptions = getListStudentsQueryOptions(campus,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listStudents>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateStudentUrl = (campus: string,) => {
+
+
+
+
+  return `/api/campuses/${campus}/students`
+}
+
+export const createStudent = async (campus: string,
+    createStudentBody: CreateStudent, options?: Parameters<typeof apiRequest>[1]): Promise<StudentView> => {
+
+  return apiRequest<StudentView>(getCreateStudentUrl(campus),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createStudentBody)
+  }
+);}
+
+
+
+
+
+export const getCreateStudentMutationKey = () => ['createStudent'] as const;
+
+export const getCreateStudentMutationOptions = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStudent>>, TError,CreateStudentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof createStudent>>, TError,CreateStudentMutationVariables, TContext> => {
+
+const mutationKey = getCreateStudentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createStudent>>, CreateStudentMutationVariables> = (props) => {
+          const {campus,data} = props ?? {};
+
+          return  createStudent(campus,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateStudentMutationResult = NonNullable<Awaited<ReturnType<typeof createStudent>>>
+    export type CreateStudentMutationBody = CreateStudent
+    export type CreateStudentMutationError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse
+    export type CreateStudentMutationVariables = {campus: string;data: CreateStudent}
+
+    export const useCreateStudent = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStudent>>, TError,CreateStudentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createStudent>>,
+        TError,
+        CreateStudentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateStudentMutationOptions(options), queryClient);
     }
 
 export const getListMyRequestsUrl = () => {
@@ -618,6 +802,77 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRequestCodeMutationOptions(options), queryClient);
+    }
+
+export const getDeactivateStudentUrl = (campus: string,
+    student: string,) => {
+
+
+
+
+  return `/api/campuses/${campus}/students/${student}`
+}
+
+export const deactivateStudent = async (campus: string,
+    student: string,
+    deactivateStudentBody: DeactivateStudent, options?: Parameters<typeof apiRequest>[1]): Promise<void> => {
+
+  return apiRequest<void>(getDeactivateStudentUrl(campus,student),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(deactivateStudentBody)
+  }
+);}
+
+
+
+
+
+export const getDeactivateStudentMutationKey = () => ['deactivateStudent'] as const;
+
+export const getDeactivateStudentMutationOptions = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deactivateStudent>>, TError,DeactivateStudentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof deactivateStudent>>, TError,DeactivateStudentMutationVariables, TContext> => {
+
+const mutationKey = getDeactivateStudentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deactivateStudent>>, DeactivateStudentMutationVariables> = (props) => {
+          const {campus,student,data} = props ?? {};
+
+          return  deactivateStudent(campus,student,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeactivateStudentMutationResult = NonNullable<Awaited<ReturnType<typeof deactivateStudent>>>
+    export type DeactivateStudentMutationBody = DeactivateStudent
+    export type DeactivateStudentMutationError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse
+    export type DeactivateStudentMutationVariables = {campus: string;student: string;data: DeactivateStudent}
+
+    export const useDeactivateStudent = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | ProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deactivateStudent>>, TError,DeactivateStudentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deactivateStudent>>,
+        TError,
+        DeactivateStudentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeactivateStudentMutationOptions(options), queryClient);
     }
 
 export const getListReviewsUrl = (params?: ListReviewsParams,) => {

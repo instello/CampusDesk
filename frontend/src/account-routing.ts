@@ -23,7 +23,13 @@ export function signInUrl(next: string) {
   return safeNext(next) ? `/sign-in?next=${next}` : "/sign-in";
 }
 
-export function destinations(account: SessionResponse) {
+export type WorkspaceEntry = {
+  href: string;
+  name: string;
+  role: string;
+};
+
+export function destinations(account: SessionResponse): WorkspaceEntry[] {
   const entries = account.platformAdmin
     ? [{ href: "/platform", name: "Platform console", role: "Platform Admin" }]
     : [];
@@ -43,14 +49,14 @@ export function destinations(account: SessionResponse) {
   return entries;
 }
 
-export async function destination(
-  account: SessionResponse,
+export async function chooseDestination(
+  entries: readonly WorkspaceEntry[],
   next: unknown,
   hasSetupRequest: () => Promise<boolean>,
 ) {
   const requested = safeNext(next);
   if (requested) return requested;
-  const entries = destinations(account);
+
   if (entries.length > 1) return "/workspaces";
   if (entries.length === 1) return entries[0].href;
 

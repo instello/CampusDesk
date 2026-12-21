@@ -99,7 +99,7 @@ The main application forwards API requests through [rewrites](../../next.config.
 - The root error boundary offers recovery when a page fails to render. The retry button resets query errors and asks Next.js to render again. Compare it with a wrong OTP, which the form handles locally so the user can try again.
 - Compare the root title and description with [sign-in metadata](../../src/app/sign-in/page.tsx). Titles identify tabs and can help search engines describe public pages. Keep personal data out of metadata.
 
-[Source · `src/components/account-entry.tsx` · lines 35–37](../../src/components/account-entry.tsx#L35-L37)
+[Source · `src/components/account-entry.tsx` · lines 40–42](../../src/components/account-entry.tsx#L40-L42)
 
 ```tsx
         <Suspense fallback={<p>Checking your session…</p>}>
@@ -140,6 +140,8 @@ export const metadata = {
 Inspect the public home page title, description and robots meta tags. These guide search engines. Spring still decides who may read a campus record.
 
 ## 1.10–1.12 Trace a session
+
+[Trace the OTP, cookie and workspace selection together](../../../docs/flows/authentication.md).
 
 **Trainer demonstration** — Start signed out at a valid local campus URL. Use a real fixture slug in place of east. Sign in and return to the same URL. Ask students to mark each step “browser”, “Next.js” or “Spring”.
 

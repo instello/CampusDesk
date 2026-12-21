@@ -73,21 +73,21 @@ Click React Query, use Back, then reload a ticket link. Identify the parent Outl
       </header>
 ```
 
-Link lets Next.js navigate within the application. The home header and setup link serve the same purpose as a Home, About and Contact navbar. Find the logo link back home on [the account page](../../src/components/account-entry.tsx#L26-L34).
+Link lets Next.js navigate within the application. The home header and setup link serve the same purpose as a Home, About and Contact navbar. Find the logo link back home on [the account page](../../src/components/account-entry.tsx#L31-L39).
 
 ## 4.4 Carry information between pages
 
-[Source · `src/account-routing.ts` · lines 46–59](../../src/account-routing.ts#L46-L59)
+[Source · `src/account-routing.ts` · lines 52–65](../../src/account-routing.ts#L52-L65)
 
 ```ts
-export async function destination(
-  account: SessionResponse,
+export async function chooseDestination(
+  entries: readonly WorkspaceEntry[],
   next: unknown,
   hasSetupRequest: () => Promise<boolean>,
 ) {
   const requested = safeNext(next);
   if (requested) return requested;
-  const entries = destinations(account);
+
   if (entries.length > 1) return "/workspaces";
   if (entries.length === 1) return entries[0].href;
 
@@ -95,6 +95,8 @@ export async function destination(
   return (await hasSetupRequest()) ? "/setup" : "/getting-started";
 }
 ```
+
+Follow the [complete sign-in flow](../../../docs/flows/authentication.md) to see how Spring supplies the workspace entries.
 
 A URL like `/sign-in?next=/setup` carries a requested destination. The function checks the path first. Without a recognized path, one destination opens directly, several show the chooser and zero trigger a setup lookup. A safe URL still requires permission at the destination.
 

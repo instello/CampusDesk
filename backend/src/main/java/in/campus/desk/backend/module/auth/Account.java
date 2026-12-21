@@ -1,13 +1,12 @@
 package in.campus.desk.backend.module.auth;
 
 import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.jspecify.annotations.Nullable;
-
-import java.time.Instant;
-import java.util.UUID;
 
 @Entity
 @AllArgsConstructor
@@ -18,25 +17,22 @@ import java.util.UUID;
 @Table(name = "accounts")
 public class Account {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.UUID)
+  private UUID id;
 
-    @Column(nullable = false, unique = true)
-    private String emailAddress;
+  @Column(nullable = false, unique = true)
+  private String emailAddress;
 
-    private @Nullable Instant emailVerifiedAt;
+  private @Nullable Instant emailVerifiedAt;
 
-    @Builder.Default
-    @Column(nullable = false)
-    private boolean active = true;
+  @Builder.Default
+  @Column(nullable = false)
+  private boolean active = true;
 
-    @Version
-    private long version;
+  @Version private long version;
 
-    @UpdateTimestamp
-    private Instant updatedAt;
+  @UpdateTimestamp private Instant updatedAt;
 
-    @CreationTimestamp
-    private Instant createdAt;
+  @CreationTimestamp private Instant createdAt;
 }

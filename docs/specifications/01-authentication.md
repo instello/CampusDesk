@@ -4,6 +4,8 @@
 
 ## Study guide · Sessions 1–3 and 6
 
+[Follow email verification through workspace selection](../flows/authentication.md).
+
 The current flow uses shared email verification. Student access comes from an active membership created by a Campus Admin.
 
 **Predict the outcome** — A student belongs to two campuses. Where does sign-in take them with no return path?

@@ -19,6 +19,7 @@ Use the [project flows](../../../docs/flows/README.md) alongside the session pla
 
 | Walkthrough | Question for the class |
 | --- | --- |
+| [Authentication](../../../docs/flows/authentication.md) | Why can the same code verification lead to different screens? |
 | [Campus review](../../../docs/flows/campus-review.md) | Why does a reply return to review instead of approving the campus? |
 | [Student access](../../../docs/flows/student-access.md) | Why does a successful change sometimes move the list to another page? |
 | [Ticket creation and resolution](../../../docs/flows/tickets.md) | How does the student see the resolution, and what if two admins submit at once? |

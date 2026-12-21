@@ -1,5 +1,7 @@
 # CampusDesk frontend
 
+[Trace email sign-in and workspace selection](../docs/flows/authentication.md).
+
 [Follow a ticket from creation to resolution](../docs/flows/tickets.md) with the student and admin screens side by side.
 
 [Start the eight-session React course](docs/course/README.md) for 12 chapter guides with CampusDesk source excerpts, student exercises and expandable trainer notes.

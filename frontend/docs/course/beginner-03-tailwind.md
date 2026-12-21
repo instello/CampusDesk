@@ -31,7 +31,7 @@ These lines belong to the theme block. The primary token connects utilities such
 
 ## 3.3–3.5 Utilities, responsive rules and layout
 
-[Source · `src/components/account-entry.tsx` · lines 21–25](../../src/components/account-entry.tsx#L21-L25)
+[Source · `src/components/account-entry.tsx` · lines 26–30](../../src/components/account-entry.tsx#L26-L30)
 
 ```tsx
     <main className="min-h-dvh grid place-items-center bg-linear-to-b from-secondary to-background px-4 py-16">

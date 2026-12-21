@@ -95,4 +95,4 @@ Ask students to identify who can answer and who can approve. The request stays o
 
 </details>
 
-[Next · Managing student access](student-access.md)
+[Previous · Authentication](authentication.md) · [Next · Managing student access](student-access.md)

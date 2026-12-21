@@ -3,7 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { destination, destinations, signInUrl } from "@/account-routing";
+import {
+  chooseDestination,
+  destinations,
+  signInUrl,
+  type WorkspaceEntry,
+} from "@/account-routing";
 import type { SessionResponse } from "@/api/generated/models";
 import { listMyRequests, session } from "@/api/generated/server";
 import { ApiError } from "@/api/request";
@@ -48,10 +53,12 @@ async function hasSetupRequest() {
 async function SessionGate({ page, searchParams }: Props) {
   const next = (await searchParams)?.next;
   let account: SessionResponse;
+  let entries: WorkspaceEntry[];
   let target: string;
   try {
     account = await session();
-    target = await destination(account, next, hasSetupRequest);
+    entries = destinations(account);
+    target = await chooseDestination(entries, next, hasSetupRequest);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       if (page !== "/sign-in") redirect(signInUrl(page));
@@ -66,11 +73,16 @@ async function SessionGate({ page, searchParams }: Props) {
 
   // Next.js uses a thrown signal for redirects. Keep it outside the API error handler.
   if (target !== page) redirect(target);
-  return <WorkspacePanel account={account} />;
+  return <WorkspacePanel email={account.email} entries={entries} />;
 }
 
-function WorkspacePanel({ account }: { account: SessionResponse }) {
-  const entries = destinations(account);
+function WorkspacePanel({
+  email,
+  entries,
+}: {
+  email: SessionResponse["email"];
+  entries: WorkspaceEntry[];
+}) {
   return (
     <section className="space-y-6">
       <div>
@@ -78,7 +90,7 @@ function WorkspacePanel({ account }: { account: SessionResponse }) {
           {entries.length ? "Choose a workspace" : "Welcome to CampusDesk"}
         </h1>
         <p className="text-sm text-muted-foreground mt-2 break-all">
-          Signed in as {account.email}
+          Signed in as {email}
         </p>
       </div>
       {entries.length ? (

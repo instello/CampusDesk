@@ -57,6 +57,10 @@ backend and run [student-membership-role.sql](sql/student-membership-role.sql)
 once before restarting. This preserves student profiles and enforces the Student
 role on their linked memberships.
 
+### Shared sign-in
+
+[Follow email verification, Redis sessions and workspace selection](../docs/flows/authentication.md).
+
 - Fetch `GET /api/csrf` and keep its cookie. Send the response token in the `X-XSRF-TOKEN` header on every POST, PUT and PATCH.
 - Request a six-digit code with `POST /api/auth/code` and a JSON `email`. Local mail goes to [Mailpit](http://localhost:8025).
 - Submit `email` and `code` to `POST /api/auth/verify`. Successful sign-in returns 204 and sets one HttpOnly `session` cookie for eight hours.
@@ -70,6 +74,10 @@ Disable an account by setting `accounts.active` to false and incrementing its
 `version`. To revoke only platform access, update `platform_admins.active` and
 increment its version instead. Deactivate individual memberships through
 `campus_members.active`. Each protected request checks the current access.
+
+### Format authentication code
+
+From `backend`, run `./mvnw spotless:apply` to format the authentication module and its tests with Google Java Format. Run `./mvnw spotless:check` to check formatting without editing files. The [Spotless configuration](pom.xml) currently includes the `module/auth` packages only.
 
 ### Campus tickets
 

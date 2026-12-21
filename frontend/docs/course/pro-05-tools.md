@@ -64,7 +64,7 @@ Open the ticket feed, then New ticket. The [form component](../../src/components
 
 ### 5.4 Read the CI workflow
 
-[Source · `.github/workflows/frontend.yml` · lines 27–40](../../../.github/workflows/frontend.yml#L27-L40)
+[Source · `.github/workflows/frontend.yml` · lines 25–38](../../../.github/workflows/frontend.yml#L25-L38)
 
 ```yml
       - name: Check and build the frontend

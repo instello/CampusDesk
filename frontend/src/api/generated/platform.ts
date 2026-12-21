@@ -36,20 +36,29 @@ import type {
   DecisionRequest,
   DecisionResult,
   ForbiddenProblemResponse,
+  GeneralProblemResponse,
   InternalServerProblemResponse,
   ListReviewsParams,
   ListStudentsParams,
+  ListTicketsParams,
   ProblemResponse,
+  ResolveTicket,
   ReviewDetail,
   ReviewQueue,
   SessionProblemResponse,
   SessionResponse,
+  SetUpvote,
   SignInCodeProblemResponse,
   StudentPage,
   StudentView,
   SubmitCampusAccessRequest,
+  SubmitTicket,
+  TicketDetail,
+  TicketItem,
+  TicketPage,
   UnsupportedMediaTypeProblemResponse,
   VerifyRequest,
+  VoteState,
   Workspace
 } from './models';
 
@@ -92,6 +101,77 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSetTicketUpvoteUrl = (campus: string,
+    ticket: string,) => {
+
+
+
+
+  return `/api/campuses/${campus}/tickets/${ticket}/upvote`
+}
+
+export const setTicketUpvote = async (campus: string,
+    ticket: string,
+    setUpvote: SetUpvote, options?: Parameters<typeof apiRequest>[1]): Promise<VoteState> => {
+
+  return apiRequest<VoteState>(getSetTicketUpvoteUrl(campus,ticket),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setUpvote)
+  }
+);}
+
+
+
+
+
+export const getSetTicketUpvoteMutationKey = () => ['setTicketUpvote'] as const;
+
+export const getSetTicketUpvoteMutationOptions = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setTicketUpvote>>, TError,SetTicketUpvoteMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setTicketUpvote>>, TError,SetTicketUpvoteMutationVariables, TContext> => {
+
+const mutationKey = getSetTicketUpvoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setTicketUpvote>>, SetTicketUpvoteMutationVariables> = (props) => {
+          const {campus,ticket,data} = props ?? {};
+
+          return  setTicketUpvote(campus,ticket,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetTicketUpvoteMutationResult = NonNullable<Awaited<ReturnType<typeof setTicketUpvote>>>
+    export type SetTicketUpvoteMutationBody = SetUpvote
+    export type SetTicketUpvoteMutationError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse
+    export type SetTicketUpvoteMutationVariables = {campus: string;ticket: string;data: SetUpvote}
+
+    export const useSetTicketUpvote = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setTicketUpvote>>, TError,SetTicketUpvoteMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setTicketUpvote>>,
+        TError,
+        SetTicketUpvoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetTicketUpvoteMutationOptions(options), queryClient);
+    }
 
 export const getDecideReviewUrl = (request: string,) => {
 
@@ -164,6 +244,256 @@ export const useDecideReview = <TError = BadRequestProblemResponse | SessionProb
         TContext
       > => {
       return useMutation(getDecideReviewMutationOptions(options), queryClient);
+    }
+
+export const getListTicketsUrl = (campus: string,
+    params?: ListTicketsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/campuses/${campus}/tickets?${stringifiedParams}` : `/api/campuses/${campus}/tickets`
+}
+
+export const listTickets = async (campus: string,
+    params?: ListTicketsParams, options?: Parameters<typeof apiRequest>[1]): Promise<TicketPage> => {
+
+  return apiRequest<TicketPage>(getListTicketsUrl(campus,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTicketsQueryKey = (campus: string,
+    params?: ListTicketsParams,) => {
+    const queryKey = [
+    `/api/campuses/${campus}/tickets`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listTickets>>, BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>;
+    }
+
+
+export const getListTicketsQueryOptions = <TData = Awaited<ReturnType<typeof listTickets>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>(campus: string,
+    params?: ListTicketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTicketsQueryKey(campus,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTickets>>> = ({ signal }) => listTickets(campus,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: campus !== null && campus !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> }
+}
+
+export type ListTicketsQueryResult = NonNullable<Awaited<ReturnType<typeof listTickets>>>
+export type ListTicketsQueryError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse
+
+
+export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    params: undefined |  ListTicketsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTickets>>,
+          TError,
+          Awaited<ReturnType<typeof listTickets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> }
+export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    params?: ListTicketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTickets>>,
+          TError,
+          Awaited<ReturnType<typeof listTickets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> }
+export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    params?: ListTicketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> }
+export function useListTickets<TData = Awaited<ReturnType<typeof listTickets>>, TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    params?: ListTicketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> } {
+
+  const queryOptions = getListTicketsQueryOptions(campus,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSubmitTicketUrl = (campus: string,) => {
+
+
+
+
+  return `/api/campuses/${campus}/tickets`
+}
+
+export const submitTicket = async (campus: string,
+    submitTicketBody: SubmitTicket, options?: Parameters<typeof apiRequest>[1]): Promise<TicketItem> => {
+
+  return apiRequest<TicketItem>(getSubmitTicketUrl(campus),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(submitTicketBody)
+  }
+);}
+
+
+
+
+
+export const getSubmitTicketMutationKey = () => ['submitTicket'] as const;
+
+export const getSubmitTicketMutationOptions = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitTicket>>, TError,SubmitTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitTicket>>, TError,SubmitTicketMutationVariables, TContext> => {
+
+const mutationKey = getSubmitTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitTicket>>, SubmitTicketMutationVariables> = (props) => {
+          const {campus,data} = props ?? {};
+
+          return  submitTicket(campus,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitTicketMutationResult = NonNullable<Awaited<ReturnType<typeof submitTicket>>>
+    export type SubmitTicketMutationBody = SubmitTicket
+    export type SubmitTicketMutationError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse
+    export type SubmitTicketMutationVariables = {campus: string;data: SubmitTicket}
+
+    export const useSubmitTicket = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitTicket>>, TError,SubmitTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitTicket>>,
+        TError,
+        SubmitTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitTicketMutationOptions(options), queryClient);
+    }
+
+export const getResolveTicketUrl = (campus: string,
+    ticket: string,) => {
+
+
+
+
+  return `/api/campuses/${campus}/tickets/${ticket}/resolve`
+}
+
+export const resolveTicket = async (campus: string,
+    ticket: string,
+    resolveTicketBody: ResolveTicket, options?: Parameters<typeof apiRequest>[1]): Promise<TicketDetail> => {
+
+  return apiRequest<TicketDetail>(getResolveTicketUrl(campus,ticket),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(resolveTicketBody)
+  }
+);}
+
+
+
+
+
+export const getResolveTicketMutationKey = () => ['resolveTicket'] as const;
+
+export const getResolveTicketMutationOptions = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveTicket>>, TError,ResolveTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveTicket>>, TError,ResolveTicketMutationVariables, TContext> => {
+
+const mutationKey = getResolveTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveTicket>>, ResolveTicketMutationVariables> = (props) => {
+          const {campus,ticket,data} = props ?? {};
+
+          return  resolveTicket(campus,ticket,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveTicketMutationResult = NonNullable<Awaited<ReturnType<typeof resolveTicket>>>
+    export type ResolveTicketMutationBody = ResolveTicket
+    export type ResolveTicketMutationError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse
+    export type ResolveTicketMutationVariables = {campus: string;ticket: string;data: ResolveTicket}
+
+    export const useResolveTicket = <TError = BadRequestProblemResponse | SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | UnsupportedMediaTypeProblemResponse | InternalServerProblemResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveTicket>>, TError,ResolveTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolveTicket>>,
+        TError,
+        ResolveTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolveTicketMutationOptions(options), queryClient);
     }
 
 export const getListStudentsUrl = (campus: string,
@@ -1293,6 +1623,109 @@ export function useOpenWorkspace<TData = Awaited<ReturnType<typeof openWorkspace
   const queryOptions = getOpenWorkspaceQueryOptions(campus,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof openWorkspace>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetTicketUrl = (campus: string,
+    ticket: string,) => {
+
+
+
+
+  return `/api/campuses/${campus}/tickets/${ticket}`
+}
+
+export const getTicket = async (campus: string,
+    ticket: string, options?: Parameters<typeof apiRequest>[1]): Promise<TicketDetail> => {
+
+  return apiRequest<TicketDetail>(getGetTicketUrl(campus,ticket),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTicketQueryKey = (campus: string,
+    ticket: string,) => {
+    const queryKey = [
+    `/api/campuses/${campus}/tickets/${ticket}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getTicket>>, SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>;
+    }
+
+
+export const getGetTicketQueryOptions = <TData = Awaited<ReturnType<typeof getTicket>>, TError = SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>(campus: string,
+    ticket: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTicketQueryKey(campus,ticket);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTicket>>> = ({ signal }) => getTicket(campus,ticket, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: campus !== null && campus !== undefined && ticket !== null && ticket !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTicket>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError> }
+}
+
+export type GetTicketQueryResult = NonNullable<Awaited<ReturnType<typeof getTicket>>>
+export type GetTicketQueryError = SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse
+
+
+export function useGetTicket<TData = Awaited<ReturnType<typeof getTicket>>, TError = SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    ticket: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTicket>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTicket>>,
+          TError,
+          Awaited<ReturnType<typeof getTicket>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError> }
+export function useGetTicket<TData = Awaited<ReturnType<typeof getTicket>>, TError = SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    ticket: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTicket>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTicket>>,
+          TError,
+          Awaited<ReturnType<typeof getTicket>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError> }
+export function useGetTicket<TData = Awaited<ReturnType<typeof getTicket>>, TError = SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    ticket: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError> }
+export function useGetTicket<TData = Awaited<ReturnType<typeof getTicket>>, TError = SessionProblemResponse | ForbiddenProblemResponse | GeneralProblemResponse | InternalServerProblemResponse>(
+ campus: string,
+    ticket: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError> } {
+
+  const queryOptions = getGetTicketQueryOptions(campus,ticket,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -17,6 +17,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
@@ -35,6 +36,7 @@ public class SecurityConfig {
     @Bean
     @Order(1)
     SecurityFilterChain authentication(HttpSecurity http, AuthService auth, ObjectMapper mapper, SessionCookies cookies) {
+        var contexts = new RequestAttributeSecurityContextRepository();
         var paths = PathPatternRequestMatcher.withDefaults();
         var memberRoute = paths.matcher(HttpMethod.GET, "/api/campuses/{campus}");
         var platform = paths.matcher("/api/platform/**");
@@ -51,7 +53,8 @@ public class SecurityConfig {
                 .requestCache(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .csrf(config -> config.csrfTokenRepository(csrf))
-                .addFilterBefore(new SessionFilter(auth), AnonymousAuthenticationFilter.class)
+                .securityContext(config -> config.securityContextRepository(contexts))
+                .addFilterBefore(new SessionFilter(auth, contexts), AnonymousAuthenticationFilter.class)
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) ->
                                 problem(mapper, request, response, HttpStatus.UNAUTHORIZED, "Sign-in is required."))
@@ -62,7 +65,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,
                                 "/api/auth/code", "/api/auth/verify", "/api/auth/sign-out").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/session").authenticated()
-                        .requestMatchers("/api/campuses/{campus}/students/**").authenticated()
+                        .requestMatchers("/api/campuses/{campus}/students/**", "/api/campuses/{campus}/tickets/**").authenticated()
                         .requestMatchers(memberRoute, campusRequests).authenticated()
                         .requestMatchers(platform).hasRole("PLATFORM_ADMIN")
                         .anyRequest().denyAll())

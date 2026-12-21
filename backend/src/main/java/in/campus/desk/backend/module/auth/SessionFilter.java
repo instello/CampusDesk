@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.WebUtils;
 
@@ -16,6 +17,7 @@ import java.io.IOException;
 @lombok.RequiredArgsConstructor
 public class SessionFilter extends OncePerRequestFilter {
     private final AuthService auth;
+    private final RequestAttributeSecurityContextRepository contexts;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -27,6 +29,8 @@ public class SessionFilter extends OncePerRequestFilter {
                 context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(email, null,
                         AuthorityUtils.createAuthorityList(auth.isAdmin(email) ? "ROLE_PLATFORM_ADMIN" : "ROLE_ACCOUNT")));
                 SecurityContextHolder.setContext(context);
+                // Preserve authentication for the async completion dispatch of this request only.
+                contexts.saveContext(context, request, response);
             });
         }
         chain.doFilter(request, response);

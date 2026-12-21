@@ -44,7 +44,7 @@ backend and run [student-membership-role.sql](sql/student-membership-role.sql)
 once before restarting. This preserves student profiles and enforces the Student
 role on their linked memberships.
 
-- Fetch `GET /api/csrf` and keep its cookie. Send the response token in the `X-XSRF-TOKEN` header on every POST and PATCH.
+- Fetch `GET /api/csrf` and keep its cookie. Send the response token in the `X-XSRF-TOKEN` header on every POST, PUT and PATCH.
 - Request a six-digit code with `POST /api/auth/code` and a JSON `email`. Local mail goes to [Mailpit](http://localhost:8025).
 - Submit `email` and `code` to `POST /api/auth/verify`. Successful sign-in returns 204 and sets one HttpOnly `session` cookie for eight hours.
 - Read `GET /api/auth/session` for account ID, verified email, platform access and active campus memberships. A new account can apply for campus setup with no memberships.
@@ -57,6 +57,23 @@ Disable an account by setting `accounts.active` to false and incrementing its
 `version`. To revoke only platform access, update `platform_admins.active` and
 increment its version instead. Deactivate individual memberships through
 `campus_members.active`. Each protected request checks the current access.
+
+### Campus tickets
+
+Use `/api/campuses/{campus}/tickets` with a campus ID or slug and the shared session cookie.
+
+- Students create tickets with POST using `subject` and `description`.
+- Students and Campus Admins use GET to list tickets or read a specific `/{ticket}`. Keep the same campus, account and filters when passing `nextCursor` as `cursor`. A null cursor ends the feed.
+- Students can use `view=MINE`. Both roles can filter by `status=OPEN` or `status=RESOLVED`.
+- Students set their vote with PUT to `/{ticket}/upvote` using a JSON boolean for `upvoted`.
+- Campus Admins POST a `summary` to `/{ticket}/resolve`. A second resolution returns 409.
+
+The browser subscribes to `GET /api/campuses/{campus}/tickets/events` with
+`EventSource`. Keep proxy buffering and compression off for this stream.
+Submission and resolution notifications carry only a refresh signal. The browser
+fetches ticket data through the authenticated endpoints. Each backend instance
+notifies its own subscribers. Polling covers missed events and changes made
+on other instances. The stream reconnects every 25 seconds to recheck access.
 
 ### Submit a campus access request
 

@@ -15,6 +15,8 @@ import { AccountMenu } from "@/components/account-menu";
 import SignOut from "@/components/sign-out";
 import { Students } from "@/components/students";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Tickets } from "@/components/tickets";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const metadata = { title: "Campus workspace | CampusDesk" };
 type Props = { params: Promise<{ campus: string }> };
@@ -73,7 +75,20 @@ async function Workspace({ params }: Props) {
             />
           </div>
           {admin ? (
-            <Students key={campus} campus={campus} />
+            <Tabs key={campus} defaultValue="tickets" className="gap-6">
+              <TabsList variant="line" aria-label="Campus management">
+                <TabsTrigger value="tickets">Tickets</TabsTrigger>
+                <TabsTrigger value="students">Students</TabsTrigger>
+              </TabsList>
+              <TabsContent value="tickets">
+                <Tickets campus={campus} admin />
+              </TabsContent>
+              <TabsContent value="students">
+                <Students campus={campus} />
+              </TabsContent>
+            </Tabs>
+          ) : member.role === "STUDENT" ? (
+            <Tickets key={campus} campus={campus} />
           ) : (
             <section className="rounded-xl border bg-card p-6">
               <h2 className="font-semibold">Your campus access</h2>

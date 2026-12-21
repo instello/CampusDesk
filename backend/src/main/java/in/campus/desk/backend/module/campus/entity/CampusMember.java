@@ -19,6 +19,7 @@ import java.util.UUID;
         name = "campus_members",
         uniqueConstraints = {
                 @UniqueConstraint(columnNames = {"campus_id", "account_id"}),
+                @UniqueConstraint(name = "uq_member_campus", columnNames = {"campus_id", "id"}),
                 @UniqueConstraint(name = "uq_member_campus_role", columnNames = {"id", "campus_id", "role"})
         }
 )

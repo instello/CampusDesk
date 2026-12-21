@@ -1,6 +1,7 @@
 import {
   ProblemResponseCode,
   ValidationProblemResponseCode,
+  type Violation,
 } from "./generated/models";
 
 export const ApiErrorCode = {
@@ -20,6 +21,7 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code?: ApiErrorCode,
+    readonly errors: Violation[] = [],
   ) {
     super(code ?? `Request failed (${status})`);
   }
@@ -55,7 +57,20 @@ export async function readResponse<T>(response: Response): Promise<T> {
       isApiErrorCode(problem.code)
         ? problem.code
         : undefined;
-    throw new ApiError(response.status, code);
+    const errors =
+      code === ApiErrorCode.VALIDATION_ERROR &&
+      problem &&
+      typeof problem === "object" &&
+      "errors" in problem &&
+      Array.isArray(problem.errors)
+        ? problem.errors.filter(
+            (item): item is Violation =>
+              typeof item?.target === "string" &&
+              typeof item.type === "string" &&
+              typeof item.message === "string",
+          )
+        : [];
+    throw new ApiError(response.status, code, errors);
   }
   const body = await response.text();
   return (body ? JSON.parse(body) : undefined) as T;

@@ -205,6 +205,17 @@ export function Students({ campus }: { campus: string }) {
                 create.mutate(
                   { campus, data: result.data },
                   {
+                    onError: (error) => {
+                      if (!(error instanceof ApiError)) return;
+                      const fieldErrors: typeof errors = {};
+                      for (const [name] of fields) {
+                        const violation = error.errors.find(
+                          (item) => item.target === name,
+                        );
+                        if (violation) fieldErrors[name] = [violation.message];
+                      }
+                      setErrors(fieldErrors);
+                    },
                     onSuccess: () => {
                       setStatus(undefined);
                       setPage(0);
@@ -231,9 +242,16 @@ export function Students({ campus }: { campus: string }) {
                     disabled={pending}
                     type={name === "email" ? "email" : "text"}
                     aria-invalid={!!errors[name]}
+                    aria-describedby={
+                      errors[name] ? `${name}-error` : undefined
+                    }
                   />
                   {errors[name] && (
-                    <span role="alert" className="text-destructive">
+                    <span
+                      id={`${name}-error`}
+                      role="alert"
+                      className="text-destructive"
+                    >
                       {errors[name][0]}
                     </span>
                   )}

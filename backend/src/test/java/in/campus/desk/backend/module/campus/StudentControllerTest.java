@@ -7,6 +7,8 @@ import in.campus.desk.backend.testcontainers.PostgresTestConfiguration;
 import in.campus.desk.backend.testcontainers.RedisTestConfiguration;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +25,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
@@ -38,9 +41,56 @@ class StudentControllerTest {
     @Autowired AccountRepository accounts;
     @Autowired CampusMemberRepository members;
     @Autowired CampusRepository campuses;
+    @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @MockitoBean AuthMailer codes;
+
+    @Test
+    void managementRequiresActiveAdminAccessToTheTargetCampus() throws Exception {
+        String email = "local-admin@example.edu";
+        var admin = login(email);
+        campus("home", email);
+        String owner = "remote-admin@example.edu";
+        var remote = login(owner);
+        var target = campus("remote", owner);
+        String path = "/api/campuses/remote/students";
+        var input = student("R01", "remote-student@example.edu");
+        var response = mvc.perform(write(post(path), remote, input)).andExpect(status().isCreated())
+                .andReturn().getResponse();
+        var id = mapper.readTree(response.getContentAsString()).get("id").asString();
+
+        var membership = members.findByCampusIdAndAccountEmailAddressAndActiveTrue(target.getId(), owner).orElseThrow();
+        membership.setActive(false);
+        members.saveAndFlush(membership);
+        for (var session : java.util.List.of(admin, remote)) {
+            mvc.perform(get(path).cookie(session)).andExpect(status().isForbidden());
+            mvc.perform(write(post(path), session, input)).andExpect(status().isForbidden());
+            mvc.perform(write(patch(path + "/" + id), session, Map.of("active", false)))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/campuses/missing/students").cookie(admin)).andExpect(status().isNotFound());
+        assertThat(members.findByCampusIdAndAccountEmailAddressAndActiveTrue(target.getId(),
+                "remote-student@example.edu")).isPresent();
+    }
+
+    @Test
+    void databaseRejectsNonStudentMemberships() throws Exception {
+        String owner = "role-admin@example.edu";
+        var admin = login(owner);
+        var target = campus("roles", owner);
+        mvc.perform(write(post("/api/campuses/roles/students"), admin, student("R02", "role@example.edu")))
+                .andExpect(status().isCreated());
+        var member = members.findByCampusIdAndAccountEmailAddressAndActiveTrue(target.getId(), owner).orElseThrow();
+        assertThatThrownBy(() -> jdbc.update("update students set member_id = ? where campus_id = ?",
+                member.getId(), target.getId())).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(
+                "update students set member_id = ?, member_role = 'CAMPUS_ADMIN' where campus_id = ?",
+                member.getId(), target.getId())).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(
+                "update campus_members set role = 'STAFF' where campus_id = ? and role = 'STUDENT'",
+                target.getId())).isInstanceOf(DataIntegrityViolationException.class);
+    }
 
     @Test
     void immediateSignInAndCampusScopedDeactivation() throws Exception {

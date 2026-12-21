@@ -39,7 +39,12 @@ Fresh databases use the entity mappings directly. The upgrade preserves campus
 account IDs, memberships and review history. Legacy sessions expire without
 granting access. All users sign in again after the upgrade.
 
-- Fetch `GET /api/csrf` and keep its cookie. Send the response token in the `X-XSRF-TOKEN` header on every POST.
+If the database already has a `students` table without `member_role`, stop the
+backend and run [student-membership-role.sql](sql/student-membership-role.sql)
+once before restarting. This preserves student profiles and enforces the Student
+role on their linked memberships.
+
+- Fetch `GET /api/csrf` and keep its cookie. Send the response token in the `X-XSRF-TOKEN` header on every POST and PATCH.
 - Request a six-digit code with `POST /api/auth/code` and a JSON `email`. Local mail goes to [Mailpit](http://localhost:8025).
 - Submit `email` and `code` to `POST /api/auth/verify`. Successful sign-in returns 204 and sets one HttpOnly `session` cookie for eight hours.
 - Read `GET /api/auth/session` for account ID, verified email, platform access and active campus memberships. A new account can apply for campus setup with no memberships.

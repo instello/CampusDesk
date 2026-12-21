@@ -23,8 +23,12 @@ public class Student {
     private UUID id;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "member_id", referencedColumnName = "id", nullable = false)
-    @JoinColumn(name = "campus_id", referencedColumnName = "campus_id", nullable = false)
+    @JoinColumns(value = {
+            @JoinColumn(name = "member_id", referencedColumnName = "id", nullable = false),
+            @JoinColumn(name = "campus_id", referencedColumnName = "campus_id", nullable = false),
+            @JoinColumn(name = "member_role", referencedColumnName = "role", nullable = false,
+                    columnDefinition = "varchar(255) default 'STUDENT' check (member_role = 'STUDENT')")
+    }, foreignKey = @ForeignKey(name = "fk_student_membership"))
     private CampusMember member;
 
     @Column(nullable = false)

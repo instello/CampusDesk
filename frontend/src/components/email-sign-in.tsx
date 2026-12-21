@@ -4,9 +4,8 @@ import { useMutation } from "@tanstack/react-query";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { ArrowRight, LoaderCircle, MailCheck, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { z } from "zod";
+
 import { requestCode, verify } from "@/api/generated/platform";
-import { ApiError, ApiErrorCode } from "@/api/request";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -15,40 +14,136 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import { codeSchema, emailSchema, signInError } from "./sign-in-validation";
 
-const emailSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .pipe(z.email("Enter a valid email address.").max(254)),
-});
-const codeSchema = z.object({
-  code: z
-    .string()
-    .regex(/^\d{6}$/, "Enter all six digits of your verification code."),
-});
+type Step = { name: "email"; email: string } | { name: "code"; email: string };
 
 export default function SignInForm() {
-  const [email, setEmail] = useState("");
-  const otp = Boolean(email);
+  const [step, setStep] = useState<Step>({ name: "email", email: "" });
+
+  if (step.name === "email") {
+    return (
+      <EmailForm
+        initialEmail={step.email}
+        onSent={(email) => setStep({ name: "code", email })}
+      />
+    );
+  }
+
+  // Switching forms discards the code but keeps the address available for editing.
+  return (
+    <CodeForm
+      email={step.email}
+      onChangeEmail={() => setStep({ name: "email", email: step.email })}
+    />
+  );
+}
+
+function EmailForm({
+  initialEmail,
+  onSent,
+}: {
+  initialEmail: string;
+  onSent: (email: string) => void;
+}) {
   const [error, setError] = useState("");
-  const [resent, setResent] = useState(false);
-  const send = useMutation({
-    mutationFn: async (address: string) => {
-      await requestCode({ email: address });
+  const send = useMutation({ mutationFn: requestCodeForEmail });
+  const form = useForm({
+    defaultValues: { email: initialEmail },
+    validators: { onSubmit: emailSchema },
+    onSubmit: async ({ value }) => {
+      if (send.isPending) return;
+      const email = value.email.trim();
+      setError("");
+      try {
+        await send.mutateAsync(email);
+        onSent(email);
+      } catch (error) {
+        setError(signInError(error, "send"));
+      }
     },
   });
+
+  return (
+    <form
+      noValidate
+      className="w-full max-w-sm"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <div className="size-12 rounded-xl bg-secondary text-primary grid place-items-center">
+        <ShieldCheck />
+      </div>
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight">
+        Sign in to CampusDesk
+      </h1>
+      <p className="text-muted-foreground mt-3 mb-7 text-sm leading-6 wrap-break-word">
+        Enter your email and we’ll send you a six-digit verification code.
+      </p>
+      <FieldSet disabled={send.isPending} className="gap-3">
+        <form.Field name="email">
+          {(field) => {
+            const invalid =
+              field.state.meta.isTouched && !field.state.meta.isValid;
+            return (
+              <Field data-invalid={invalid}>
+                <FieldLabel htmlFor={field.name}>Email address</FieldLabel>
+                <Input
+                  className="h-11"
+                  type="email"
+                  id={field.name}
+                  name={field.name}
+                  autoComplete="email"
+                  maxLength={254}
+                  placeholder="you@campus.edu"
+                  value={field.state.value}
+                  onChange={(e) => {
+                    field.handleChange(e.target.value);
+                    setError("");
+                  }}
+                  onBlur={field.handleBlur}
+                  aria-invalid={invalid}
+                  aria-describedby={invalid ? "email-error" : undefined}
+                />
+                {invalid && (
+                  <FieldError
+                    id="email-error"
+                    errors={field.state.meta.errors}
+                  />
+                )}
+              </Field>
+            );
+          }}
+        </form.Field>
+        {error && <FieldError>{error}</FieldError>}
+        <SubmitButton busy={send.isPending} label="Continue" />
+      </FieldSet>
+    </form>
+  );
+}
+
+function requestCodeForEmail(email: string) {
+  return requestCode({ email });
+}
+
+function CodeForm({
+  email,
+  onChangeEmail,
+}: {
+  email: string;
+  onChangeEmail: () => void;
+}) {
+  const [error, setError] = useState("");
+  const [resent, setResent] = useState(false);
+  const resend = useMutation({ mutationFn: requestCodeForEmail });
   const check = useMutation({
     mutationFn: (code: string) => verify({ email, code }),
   });
-  const busy = send.isPending || check.isPending || check.isSuccess;
+  const busy = resend.isPending || check.isPending || check.isSuccess;
 
-  const emailForm = useForm({
-    defaultValues: { email: "" },
-    validators: { onSubmit: emailSchema },
-    onSubmit: async ({ value }) => sendCode(value.email.trim()),
-  });
-  const codeForm = useForm({
+  const form = useForm({
     defaultValues: { code: "" },
     validators: { onSubmit: codeSchema },
     onSubmit: async ({ value }) => {
@@ -57,193 +152,130 @@ export default function SignInForm() {
       setResent(false);
       try {
         await check.mutateAsync(value.code);
+        // Reload the same URL so SessionGate sees the new cookie and the original next parameter.
         window.location.reload();
-      } catch (err) {
-        showError(err, true);
+      } catch (error) {
+        setError(signInError(error, "verify"));
       }
     },
   });
-  async function sendCode(address: string) {
+
+  async function resendCode() {
     if (busy) return;
     setError("");
     setResent(false);
     try {
-      await send.mutateAsync(address);
-      codeForm.reset();
-      setResent(otp);
-      setEmail(address);
-    } catch (err) {
-      showError(err, false);
+      await resend.mutateAsync(email);
+      // Keep the student's input if the resend fails.
+      form.reset();
+      setResent(true);
+    } catch (error) {
+      setError(signInError(error, "send"));
     }
-  }
-  function showError(err: unknown, verifying: boolean) {
-    const problemCode = err instanceof ApiError ? err.code : undefined;
-    if (problemCode === ApiErrorCode.UNAUTHORIZED && verifying)
-      setError("Invalid or expired code. Try again or request a new code.");
-    else if (problemCode === ApiErrorCode.FORBIDDEN)
-      setError("The request could not be verified. Please try again.");
-    else if (
-      problemCode === ApiErrorCode.VALIDATION_ERROR ||
-      problemCode === ApiErrorCode.BAD_REQUEST
-    )
-      setError("Check your email address and verification code.");
-    else setError("Unable to complete sign-in. Please try again.");
   }
 
   return (
     <form
       noValidate
       className="w-full max-w-sm"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void (otp ? codeForm : emailForm).handleSubmit();
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
       }}
     >
       <div className="size-12 rounded-xl bg-secondary text-primary grid place-items-center">
-        {otp ? <MailCheck /> : <ShieldCheck />}
+        <MailCheck />
       </div>
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">
-        {otp ? "Check your email" : "Sign in to CampusDesk"}
+        Check your email
       </h1>
       <p className="text-muted-foreground mt-3 mb-7 text-sm leading-6 wrap-break-word">
-        {otp
-          ? `Enter the six-digit code sent to ${email}.`
-          : "Enter your email and we’ll send you a six-digit verification code."}
+        Enter the six-digit code sent to {email}.
       </p>
       <FieldSet disabled={busy} className="gap-3">
-        {otp ? (
-          <codeForm.Field name="code">
-            {(field) => {
-              const invalid =
-                field.state.meta.isTouched && !field.state.meta.isValid;
-              return (
-                <Field data-invalid={invalid}>
-                  <FieldLabel htmlFor={field.name}>
-                    Verification code
-                  </FieldLabel>
-                  <InputOTP
-                    id={field.name}
-                    name={field.name}
-                    maxLength={6}
-                    inputMode="numeric"
-                    pattern={REGEXP_ONLY_DIGITS}
-                    autoComplete="one-time-code"
-                    disabled={busy}
-                    value={field.state.value}
-                    onChange={(value) => {
-                      field.handleChange(value);
-                      setError("");
-                    }}
-                    onBlur={field.handleBlur}
-                    aria-invalid={invalid}
-                    aria-describedby={invalid ? "code-error" : undefined}
-                    containerClassName="w-full gap-2"
-                  >
-                    {[0, 3].map((start) => (
-                      <InputOTPGroup key={start} className="flex-1 gap-1.5">
-                        {[start, start + 1, start + 2].map((index) => (
-                          <InputOTPSlot
-                            key={index}
-                            index={index}
-                            className="h-13 flex-1 min-w-0 rounded-lg border text-xl font-semibold tabular-nums"
-                          />
-                        ))}
-                      </InputOTPGroup>
-                    ))}
-                  </InputOTP>
-                  {invalid && (
-                    <FieldError
-                      id="code-error"
-                      errors={field.state.meta.errors}
-                    />
-                  )}
-                </Field>
-              );
-            }}
-          </codeForm.Field>
-        ) : (
-          <emailForm.Field name="email">
-            {(field) => {
-              const invalid =
-                field.state.meta.isTouched && !field.state.meta.isValid;
-              return (
-                <Field data-invalid={invalid}>
-                  <FieldLabel htmlFor={field.name}>Email address</FieldLabel>
-                  <Input
-                    className="h-11"
-                    type="email"
-                    id={field.name}
-                    name={field.name}
-                    autoComplete="email"
-                    maxLength={254}
-                    placeholder="you@campus.edu"
-                    value={field.state.value}
-                    onChange={(e) => {
-                      field.handleChange(e.target.value);
-                      setError("");
-                    }}
-                    onBlur={field.handleBlur}
-                    aria-invalid={invalid}
-                    aria-describedby={invalid ? "email-error" : undefined}
+        <form.Field name="code">
+          {(field) => {
+            const invalid =
+              field.state.meta.isTouched && !field.state.meta.isValid;
+            return (
+              <Field data-invalid={invalid}>
+                <FieldLabel htmlFor={field.name}>Verification code</FieldLabel>
+                <InputOTP
+                  id={field.name}
+                  name={field.name}
+                  maxLength={6}
+                  inputMode="numeric"
+                  pattern={REGEXP_ONLY_DIGITS}
+                  autoComplete="one-time-code"
+                  disabled={busy}
+                  value={field.state.value}
+                  onChange={(value) => {
+                    field.handleChange(value);
+                    setError("");
+                  }}
+                  onBlur={field.handleBlur}
+                  aria-invalid={invalid}
+                  aria-describedby={invalid ? "code-error" : undefined}
+                  containerClassName="w-full gap-2"
+                >
+                  {[0, 3].map((start) => (
+                    <InputOTPGroup key={start} className="flex-1 gap-1.5">
+                      {[start, start + 1, start + 2].map((index) => (
+                        <InputOTPSlot
+                          key={index}
+                          index={index}
+                          className="h-13 flex-1 min-w-0 rounded-lg border text-xl font-semibold tabular-nums"
+                        />
+                      ))}
+                    </InputOTPGroup>
+                  ))}
+                </InputOTP>
+                {invalid && (
+                  <FieldError
+                    id="code-error"
+                    errors={field.state.meta.errors}
                   />
-                  {invalid && (
-                    <FieldError
-                      id="email-error"
-                      errors={field.state.meta.errors}
-                    />
-                  )}
-                </Field>
-              );
-            }}
-          </emailForm.Field>
-        )}
+                )}
+              </Field>
+            );
+          }}
+        </form.Field>
         {error && <FieldError>{error}</FieldError>}
-        <Button type="submit" className="mt-2 h-11">
-          {busy ? (
-            <>
-              <LoaderCircle className="animate-spin" />
-              Please wait
-            </>
-          ) : (
-            <>
-              {otp ? "Verify and sign in" : "Continue"}
-              <ArrowRight />
-            </>
-          )}
-        </Button>
-        {otp && (
-          <div className="flex justify-between">
-            <Button
-              type="button"
-              variant="link"
-              onClick={() => {
-                setEmail("");
-                setError("");
-                setResent(false);
-                codeForm.reset();
-              }}
-            >
-              Change email
-            </Button>
-            <Button
-              type="button"
-              variant="link"
-              onClick={() => sendCode(email)}
-            >
-              Resend code
-            </Button>
-          </div>
-        )}
+        <SubmitButton busy={busy} label="Verify and sign in" />
+        <div className="flex justify-between">
+          <Button type="button" variant="link" onClick={onChangeEmail}>
+            Change email
+          </Button>
+          <Button type="button" variant="link" onClick={resendCode}>
+            Resend code
+          </Button>
+        </div>
       </FieldSet>
-      {otp && (
-        <p
-          aria-live="polite"
-          className="text-muted-foreground text-center text-sm mt-4"
-        >
-          {resent ? "New code requested. " : ""}Use the latest code within 10
-          minutes.
-        </p>
-      )}
+      <p
+        aria-live="polite"
+        className="text-muted-foreground text-center text-sm mt-4"
+      >
+        {resent ? "New code requested. " : ""}Use the latest code within 10
+        minutes.
+      </p>
     </form>
+  );
+}
+
+function SubmitButton({ busy, label }: { busy: boolean; label: string }) {
+  return (
+    <Button type="submit" className="mt-2 h-11">
+      {busy ? (
+        <>
+          <LoaderCircle className="animate-spin" />
+          Please wait
+        </>
+      ) : (
+        <>
+          {label}
+          <ArrowRight />
+        </>
+      )}
+    </Button>
   );
 }

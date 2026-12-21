@@ -2,6 +2,7 @@
   "compilerOptions": {
     "target": "ES2017",
     "lib": ["dom", "dom.iterable", "esnext"],
+    "types": ["node", "react", "react-dom", "bun"],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -28,8 +29,7 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts",
-    "tests/account-routing.test.mjs"
+    "**/*.mts"
   ],
   "exclude": ["node_modules"]
 }

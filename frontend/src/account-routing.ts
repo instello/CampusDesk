@@ -1,5 +1,6 @@
 import type { SessionResponse } from "@/api/generated/models";
 
+// A recognized path can be used for navigation. The destination still checks access.
 export function safeNext(value: unknown) {
   if (typeof value !== "string") return;
   if (
@@ -45,12 +46,14 @@ export function destinations(account: SessionResponse) {
 export async function destination(
   account: SessionResponse,
   next: unknown,
-  hasRequest: () => Promise<boolean>,
+  hasSetupRequest: () => Promise<boolean>,
 ) {
   const requested = safeNext(next);
   if (requested) return requested;
   const entries = destinations(account);
   if (entries.length > 1) return "/workspaces";
   if (entries.length === 1) return entries[0].href;
-  return (await hasRequest()) ? "/setup" : "/getting-started";
+
+  // Only accounts without a workspace need this extra API call.
+  return (await hasSetupRequest()) ? "/setup" : "/getting-started";
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { destination, destinations, signInUrl } from "@/account-routing";
+import type { SessionResponse } from "@/api/generated/models";
 import { listMyRequests, session } from "@/api/generated/server";
 import { ApiError } from "@/api/request";
 import SignInForm from "./email-sign-in";
@@ -15,15 +16,42 @@ type Props = {
   searchParams?: Promise<{ next?: string | string[] }>;
 };
 
-async function Entry({ page, searchParams }: Props) {
+export default function AccountEntry(props: Props) {
+  return (
+    <main className="min-h-dvh grid place-items-center bg-linear-to-b from-secondary to-background px-4 py-16">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+      <div className="bg-card w-full max-w-md rounded-3xl shadow-sm border p-7 sm:p-10">
+        <Link href="/">
+          <Image
+            src="/campusdesk-logo.png"
+            alt="CampusDesk"
+            width={174}
+            height={58}
+            className="brand-logo -ml-2 mb-7"
+          />
+        </Link>
+        <Suspense fallback={<p>Checking your session…</p>}>
+          <SessionGate {...props} />
+        </Suspense>
+      </div>
+    </main>
+  );
+}
+
+async function hasSetupRequest() {
+  const requests = await listMyRequests();
+  return Boolean(requests.items?.length);
+}
+
+async function SessionGate({ page, searchParams }: Props) {
   const next = (await searchParams)?.next;
-  let account: Awaited<ReturnType<typeof session>>;
+  let account: SessionResponse;
   let target: string;
   try {
     account = await session();
-    target = await destination(account, next, async () =>
-      Boolean((await listMyRequests()).items?.length),
-    );
+    target = await destination(account, next, hasSetupRequest);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       if (page !== "/sign-in") redirect(signInUrl(page));
@@ -35,7 +63,13 @@ async function Entry({ page, searchParams }: Props) {
       </p>
     );
   }
+
+  // Next.js uses a thrown signal for redirects. Keep it outside the API error handler.
   if (target !== page) redirect(target);
+  return <WorkspacePanel account={account} />;
+}
+
+function WorkspacePanel({ account }: { account: SessionResponse }) {
   const entries = destinations(account);
   return (
     <section className="space-y-6">
@@ -92,29 +126,5 @@ async function Entry({ page, searchParams }: Props) {
       </Link>
       <SignOut />
     </section>
-  );
-}
-
-export default function AccountEntry(props: Props) {
-  return (
-    <main className="min-h-dvh grid place-items-center bg-linear-to-b from-secondary to-background px-4 py-16">
-      <div className="absolute top-4 right-4">
-        <ThemeToggle />
-      </div>
-      <div className="bg-card w-full max-w-md rounded-3xl shadow-sm border p-7 sm:p-10">
-        <Link href="/">
-          <Image
-            src="/campusdesk-logo.png"
-            alt="CampusDesk"
-            width={174}
-            height={58}
-            className="brand-logo -ml-2 mb-7"
-          />
-        </Link>
-        <Suspense fallback={<p>Checking your session…</p>}>
-          <Entry {...props} />
-        </Suspense>
-      </div>
-    </main>
   );
 }

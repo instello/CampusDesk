@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { readResponse } from "./request";
+import { readResponse } from "./response";
 
 export async function serverRequest<T>(
   path: string,
@@ -8,10 +8,11 @@ export async function serverRequest<T>(
 ): Promise<T> {
   const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8080";
   const headers = new Headers(options.headers);
-  const name = "session";
-  const session = (await cookies()).get(name);
+  // A server-side fetch has no browser cookie jar. Forward only the session.
+  const session = (await cookies()).get("session");
   if (session)
-    headers.set("cookie", `${name}=${encodeURIComponent(session.value)}`);
+    headers.set("cookie", `session=${encodeURIComponent(session.value)}`);
+
   const response = await fetch(`${backend}${path}`, {
     ...options,
     headers,

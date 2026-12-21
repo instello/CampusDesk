@@ -1,47 +1,21 @@
-import {
-  ProblemResponseCode,
-  ValidationProblemResponseCode,
-  type Violation,
-} from "./generated/models";
+import type { CsrfResponse } from "./generated/models";
+import { readResponse } from "./response";
 
-export const ApiErrorCode = {
-  ...ProblemResponseCode,
-  ...ValidationProblemResponseCode,
-} as const;
+export { ApiError, ApiErrorCode, readResponse } from "./response";
 
-export type ApiErrorCode = ProblemResponseCode | ValidationProblemResponseCode;
-
-const knownCodes = new Set<string>(Object.values(ApiErrorCode));
-
-function isApiErrorCode(value: unknown): value is ApiErrorCode {
-  return typeof value === "string" && knownCodes.has(value);
-}
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code?: ApiErrorCode,
-    readonly errors: Violation[] = [],
-  ) {
-    super(code ?? `Request failed (${status})`);
-  }
-}
-
+// Orval supplies the URL, HTTP method and serialized body for each operation.
 export async function apiRequest<T>(
   url: string,
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  if (
-    options.method === "POST" ||
-    options.method === "PATCH" ||
-    options.method === "PUT"
-  ) {
-    const { token } = await apiRequest<{ token: string }>("/api/csrf", {
-      signal: options.signal,
-    });
+  const method = options.method?.toUpperCase() ?? "GET";
+
+  if (requiresCsrfToken(method)) {
+    const token = await fetchCsrfToken(options.signal);
     headers.set("X-XSRF-TOKEN", token);
   }
+
   const response = await fetch(url, {
     ...options,
     headers,
@@ -51,31 +25,26 @@ export async function apiRequest<T>(
   return readResponse<T>(response);
 }
 
-export async function readResponse<T>(response: Response): Promise<T> {
-  if (!response.ok) {
-    const problem: unknown = await response.json().catch(() => null);
-    const code =
-      problem &&
-      typeof problem === "object" &&
-      "code" in problem &&
-      isApiErrorCode(problem.code)
-        ? problem.code
-        : undefined;
-    const errors =
-      code === ApiErrorCode.VALIDATION_ERROR &&
-      problem &&
-      typeof problem === "object" &&
-      "errors" in problem &&
-      Array.isArray(problem.errors)
-        ? problem.errors.filter(
-            (item): item is Violation =>
-              typeof item?.target === "string" &&
-              typeof item.type === "string" &&
-              typeof item.message === "string",
-          )
-        : [];
-    throw new ApiError(response.status, code, errors);
+function requiresCsrfToken(method: string) {
+  return (
+    method === "POST" ||
+    method === "PATCH" ||
+    method === "PUT" ||
+    method === "DELETE"
+  );
+}
+
+async function fetchCsrfToken(signal: RequestInit["signal"]): Promise<string> {
+  // The browser handles the cookie. We copy the JSON token into the write header.
+  const response = await fetch("/api/csrf", {
+    method: "GET",
+    credentials: "same-origin",
+    cache: "no-store",
+    signal,
+  });
+  const data = await readResponse<CsrfResponse>(response);
+  if (typeof data?.token !== "string" || !data.token.trim()) {
+    throw new Error("Missing CSRF token");
   }
-  const body = await response.text();
-  return (body ? JSON.parse(body) : undefined) as T;
+  return data.token;
 }

@@ -6,8 +6,18 @@ import {
   signInUrl,
 } from "../src/account-routing";
 
-const staff = { campusName: "West College", slug: "west", role: "STAFF" };
-const student = { campusName: "East College", slug: "east", role: "STUDENT" };
+import type { Membership, SessionResponse } from "../src/api/generated/models";
+
+const staff: Membership = {
+  campusName: "West College",
+  slug: "west",
+  role: "STAFF",
+};
+const student: Membership = {
+  campusName: "East College",
+  slug: "east",
+  role: "STUDENT",
+};
 const admin = { platformAdmin: true };
 const mixed = { ...admin, memberships: [staff] };
 const skipLookup = async () => {
@@ -19,6 +29,22 @@ test("one destination opens directly", async () => {
   expect(
     await destination({ memberships: [student] }, undefined, skipLookup),
   ).toBe("/campuses/east");
+});
+
+test("a campus without a slug uses its ID, and incomplete memberships are skipped", async () => {
+  const account: SessionResponse = {
+    memberships: [
+      { campusId: "123", campusName: "North College", role: "CAMPUS_ADMIN" },
+      { campusName: "South College", role: "STUDENT" },
+    ],
+  };
+
+  expect(destinations(account)).toEqual([
+    { href: "/campuses/123", name: "North College", role: "Campus Admin" },
+  ]);
+  expect(await destination(account, undefined, skipLookup)).toBe(
+    "/campuses/123",
+  );
 });
 
 test("multiple destinations include both the platform and campuses", async () => {

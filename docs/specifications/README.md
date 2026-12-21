@@ -2,7 +2,7 @@
 
 A feature specification describes what a user should be able to do and how the system should respond. Start with a user story, predict the result and follow the links into the code. Each guide includes a test you can run and acceptance criteria you can use as a checklist.
 
-[Course schedule](../../frontend/docs/course/README.md) · [Run CampusDesk](../../README.md#getting-started) · [Run backend tests](../../backend/README.md#tests-and-continuous-integration)
+[Project flows](../flows/README.md) · [Course schedule](../../frontend/docs/course/README.md) · [Run CampusDesk](../../README.md#getting-started) · [Run backend tests](../../backend/README.md#tests-and-continuous-integration)
 
 ## Follow one campus from sign-in to resolution
 

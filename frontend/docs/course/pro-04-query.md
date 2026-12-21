@@ -143,7 +143,7 @@ Open React Query in [the ticket lab](../../../training/ticket-lab/README.md). Th
 
 ## Try it yourself
 
-Open the same campus in two local tabs. Submit a sample ticket in one and look for a `refresh` event followed by a GET in the other. Then change a vote. Voting refreshes the current tab directly. Another tab can pick up the count on a later read, including a poll or reconnect. See the [full ticket walkthrough](flow-tickets.md).
+Open the same campus in two local tabs. Submit a sample ticket in one and look for a `refresh` event followed by a GET in the other. Then change a vote. Voting refreshes the current tab directly. Another tab can pick up the count on a later read, including a poll or reconnect. See the [full ticket walkthrough](../../../docs/flows/tickets.md).
 
 **Failure drill** — Run `bun test tests/ticket-state.test.ts` in frontend. Explain the rejected-vote and live-update cases. Find the busy flag that disables another vote while the first is pending.
 

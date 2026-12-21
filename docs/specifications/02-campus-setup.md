@@ -17,7 +17,7 @@ Only a platform admin can decide. Check how approval grants the representative C
 
 ### Trace the requirement in CampusDesk
 
-[Follow the step-by-step walkthrough](../../frontend/docs/course/flow-campus-review.md)
+[Follow the step-by-step walkthrough](../flows/campus-review.md)
 
 - [Frontend · setup.tsx](../../frontend/src/app/setup/setup.tsx)
 - [Backend · CampusReviewController.java](../../backend/src/main/java/in/campus/desk/backend/module/campus/CampusReviewController.java)

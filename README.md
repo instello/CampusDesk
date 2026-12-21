@@ -8,7 +8,7 @@ track and resolve them, and administrators manage request categories. Campus
 representatives can request a workspace for their institution, and platform
 administrators review those requests.
 
-[Getting started](#getting-started) · [How GitHub Actions works](#how-github-actions-works) · [Feature specifications](docs/specifications/README.md) · [Frontend course](frontend/docs/course/README.md)
+[Getting started](#getting-started) · [How GitHub Actions works](#how-github-actions-works) · [Feature specifications](docs/specifications/README.md) · [Project flows](docs/flows/README.md) · [Frontend course](frontend/docs/course/README.md)
 
 ## Getting started
 

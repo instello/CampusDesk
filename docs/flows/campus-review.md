@@ -1,4 +1,4 @@
-[Course guide](README.md) · Sessions 2 and 6 · [Campus setup requirements](../../../docs/specifications/02-campus-setup.md)
+[Project flows](README.md) · [Course guide](../../frontend/docs/course/README.md) · Sessions 2 and 6 · [Campus setup requirements](../specifications/02-campus-setup.md)
 
 # How a campus request moves between two people
 
@@ -8,7 +8,7 @@ A representative submits a request for East College. The reviewer needs to know 
 
 The representative uses /setup. The platform admin uses /platform/requests/ followed by the request ID. Each screen reads the same request through a different endpoint.
 
-[Source · `src/app/setup/setup.tsx` · lines 245–248](../../src/app/setup/setup.tsx#L245-L248)
+[Source · `frontend/src/app/setup/setup.tsx` · lines 245–248](../../frontend/src/app/setup/setup.tsx#L245-L248)
 
 ```tsx
   // The progress indicator tracks the screen, not the review decision.
@@ -17,7 +17,7 @@ The representative uses /setup. The platform admin uses /platform/requests/ foll
   if (list.isSuccess) currentStep = item ? "Request status" : "Campus details";
 ```
 
-The progress indicator tells the user which screen is open. Once there is a request, all four review states share the Request status screen. The [Tracking component](../../src/app/setup/setup.tsx) chooses what appears inside it.
+The progress indicator tells the user which screen is open. Once there is a request, all four review states share the Request status screen. The [Tracking component](../../frontend/src/app/setup/setup.tsx) chooses what appears inside it.
 
 | Who acts | Action | Status saved by Spring | Who acts next |
 | --- | --- | --- | --- |
@@ -29,9 +29,9 @@ The progress indicator tells the user which screen is open. Once there is a requ
 
 ## 2. Follow the question
 
-In [DecisionPanel](../../src/app/platform/requests/%5Brequest%5D/review.tsx#L69-L93), the reviewer chooses an action. One text area serves two purposes. The function below decides which field belongs in the request.
+In [DecisionPanel](../../frontend/src/app/platform/requests/%5Brequest%5D/review.tsx#L69-L93), the reviewer chooses an action. One text area serves two purposes. The function below decides which field belongs in the request.
 
-[Source · `src/app/platform/review-decision.ts` · lines 7–16](../../src/app/platform/review-decision.ts#L7-L16)
+[Source · `frontend/src/app/platform/review-decision.ts` · lines 7–16](../../frontend/src/app/platform/review-decision.ts#L7-L16)
 
 ```ts
 export function reviewDecision(
@@ -46,11 +46,11 @@ export function reviewDecision(
 }
 ```
 
-For **Request information**, the text becomes a question. For **Decline**, it becomes a reason. Blank text stops either action. Approval sends just the decision. [CampusReviewService](../../../backend/src/main/java/in/campus/desk/backend/module/campus/service/CampusReviewService.java#L59-L89) checks the current state before applying it. If another reviewer already acted, the screen reloads the latest details after a conflict.
+For **Request information**, the text becomes a question. For **Decline**, it becomes a reason. Blank text stops either action. Approval sends just the decision. [CampusReviewService](../../backend/src/main/java/in/campus/desk/backend/module/campus/service/CampusReviewService.java#L59-L89) checks the current state before applying it. If another reviewer already acted, the screen reloads the latest details after a conflict.
 
 ## 3. Follow the reply back to Spring
 
-[Source · `src/app/setup/setup.tsx` · lines 292–299](../../src/app/setup/setup.tsx#L292-L299)
+[Source · `frontend/src/app/setup/setup.tsx` · lines 292–299](../../frontend/src/app/setup/setup.tsx#L292-L299)
 
 ```tsx
   function sendReply(value: string) {
@@ -65,7 +65,7 @@ For **Request information**, the text becomes a question. For **Decline**, it be
 
 The reply uses the original request ID. The representative's request body contains a reply, while the reviewer's request contained a question. A successful mutation triggers a fresh read. A validation error asks the user to check the reply.
 
-[Source · `backend/src/main/java/in/campus/desk/backend/module/campus/service/CampusAccessService.java` · lines 107–116](../../../backend/src/main/java/in/campus/desk/backend/module/campus/service/CampusAccessService.java#L107-L116)
+[Source · `backend/src/main/java/in/campus/desk/backend/module/campus/service/CampusAccessService.java` · lines 107–116](../../backend/src/main/java/in/campus/desk/backend/module/campus/service/CampusAccessService.java#L107-L116)
 
 ```java
         if (request.getStatus() != CampusAccessRequest.Status.NEEDS_INFORMATION) {
@@ -84,9 +84,9 @@ Read the final two lines. Spring saves the reply against the open round and retu
 
 ## Try it yourself
 
-Use separate browser profiles for the two users so their session cookies stay separate. Follow [local setup](../../../README.md#5-try-the-campus-approval-flow), ask a question before approving and refresh each screen after the other person acts. Predict the status after each step.
+Use separate browser profiles for the two users so their session cookies stay separate. Follow [local setup](../../README.md#5-try-the-campus-approval-flow), ask a question before approving and refresh each screen after the other person acts. Predict the status after each step.
 
-From frontend, run `bun test tests/review-decision.test.ts`. Then read [the backend reply tests](../../../backend/src/test/java/in/campus/desk/backend/module/campus/CampusAccessReplyTest.java) and find the case for answering only the open round.
+From frontend, run `bun test tests/review-decision.test.ts`. Then read [the backend reply tests](../../backend/src/test/java/in/campus/desk/backend/module/campus/CampusAccessReplyTest.java) and find the case for answering only the open round.
 
 <details>
 <summary>Trainer check</summary>
@@ -95,4 +95,4 @@ Ask students to identify who can answer and who can approve. The request stays o
 
 </details>
 
-[Next · Managing student access](flow-student-access.md)
+[Next · Managing student access](student-access.md)

@@ -17,7 +17,7 @@ The next East request must be denied even with an existing session. West access 
 
 ### Trace the requirement in CampusDesk
 
-[Follow the step-by-step walkthrough](../../frontend/docs/course/flow-student-access.md)
+[Follow the step-by-step walkthrough](../flows/student-access.md)
 
 - [Frontend · students.tsx](../../frontend/src/components/students.tsx)
 - [Backend · StudentController.java](../../backend/src/main/java/in/campus/desk/backend/module/campus/StudentController.java)

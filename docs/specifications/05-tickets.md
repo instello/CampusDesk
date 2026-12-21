@@ -4,7 +4,7 @@
 
 ## Study guide · Sessions 3, 7 and 8
 
-[Follow a ticket through the frontend and backend](../../frontend/docs/course/flow-tickets.md) and try the two-admin exercise.
+[Follow a ticket through the frontend and backend](../flows/tickets.md) and try the two-admin exercise.
 
 The [event subscription](../../frontend/src/components/use-ticket-events.ts) listens on `GET /api/campuses/{campus}/tickets/events`. A notification triggers a fresh read. The separate classroom lab uses fictional tickets and different routes.
 

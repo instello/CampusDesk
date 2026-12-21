@@ -15,11 +15,13 @@ Open the [feature specifications](../../../docs/specifications/README.md) before
 
 ## Follow a feature across screens
 
+Use the [project flows](../../../docs/flows/README.md) alongside the session plan for live demonstrations.
+
 | Walkthrough | Question for the class |
 | --- | --- |
-| [Campus review](flow-campus-review.md) | Why does a reply return to review instead of approving the campus? |
-| [Student access](flow-student-access.md) | Why does a successful change sometimes move the list to another page? |
-| [Ticket creation and resolution](flow-tickets.md) | How does the student see the resolution, and what if two admins submit at once? |
+| [Campus review](../../../docs/flows/campus-review.md) | Why does a reply return to review instead of approving the campus? |
+| [Student access](../../../docs/flows/student-access.md) | Why does a successful change sometimes move the list to another page? |
+| [Ticket creation and resolution](../../../docs/flows/tickets.md) | How does the student see the resolution, and what if two admins submit at once? |
 
 ## Session plan
 

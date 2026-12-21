@@ -32,7 +32,11 @@ export async function apiRequest<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.method === "POST" || options.method === "PATCH") {
+  if (
+    options.method === "POST" ||
+    options.method === "PATCH" ||
+    options.method === "PUT"
+  ) {
     const { token } = await apiRequest<{ token: string }>("/api/csrf", {
       signal: options.signal,
     });

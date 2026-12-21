@@ -21,6 +21,8 @@ export default defineConfig({
   campusdesk: {
     input: {
       target,
+      // Native EventSource handles reconnects. The JSON mutator consumes response bodies.
+      filters: { mode: "exclude", operationIds: ["ticketEvents"] },
     },
     output: {
       target: "./src/api/generated/platform.ts",

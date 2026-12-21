@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration")
 @AutoConfigureMockMvc
 class ProblemOpenApiTest {
+    @MockitoBean private in.campus.desk.backend.module.ticket.TicketService tickets;
     @MockitoBean
     private StudentService studentService;
 

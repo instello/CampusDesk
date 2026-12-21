@@ -1,9 +1,14 @@
 # CampusDesk
 
+[![CampusDesk frontend on main](https://github.com/instello/CampusDesk/actions/workflows/frontend.yml/badge.svg?branch=main&event=push)](https://github.com/instello/CampusDesk/actions/workflows/frontend.yml?query=branch%3Amain+event%3Apush)
+[![CampusDesk backend on main](https://github.com/instello/CampusDesk/actions/workflows/backend.yml/badge.svg?branch=main&event=push)](https://github.com/instello/CampusDesk/actions/workflows/backend.yml?query=branch%3Amain+event%3Apush)
+
 CampusDesk is a campus help desk where students submit support requests, staff
 track and resolve them, and administrators manage request categories. Campus
 representatives can request a workspace for their institution, and platform
 administrators review those requests.
+
+[Getting started](#getting-started) · [How GitHub Actions works](#how-github-actions-works) · [Frontend course](frontend/docs/course/README.md)
 
 ## Getting started
 
@@ -102,3 +107,70 @@ to stop PostgreSQL, Redis, and Mailpit.
 
 For backend tests, project structure, and database setup, see the
 [backend README](backend/README.md).
+
+## How GitHub Actions works
+
+CampusDesk uses **continuous integration (CI)** to test and build changes
+automatically. Both workflows run when you open or update a pull request
+and when a commit lands on `main`. The badges above show push results for
+`main`. To check your own pull request before merging, open its **Checks** tab.
+
+Each workflow runs independently on a fresh Ubuntu machine called a **runner**.
+The runner checks out the code, installs the tools and runs the steps in order.
+If a command fails, later build steps can be skipped. A successful run means
+the checks passed and the builds completed. Neither workflow deploys the app.
+
+| Workflow | What the runner checks |
+| --- | --- |
+| [Frontend](.github/workflows/frontend.yml) | Uses Node.js 22 and Bun 1.4.5. Installs locked dependencies, checks code style and TypeScript, runs the tests and builds the Next.js app. It then builds the [ticket lab](training/ticket-lab/README.md) and its API. |
+| [Backend](.github/workflows/backend.yml) | Uses Java 25 and the Maven wrapper. Testcontainers starts isolated PostgreSQL and Redis instances for integration tests. Maven runs the tests and packages the Spring Boot application as an executable JAR. |
+
+### Run the same checks locally
+
+Start each block from the repository root. Run the block that matches the
+failed step. The `--frozen-lockfile` flag makes Bun stop if installing the
+dependencies would require changing the committed lockfile.
+
+**Frontend**
+
+```sh
+cd frontend
+bun install --frozen-lockfile
+bun run lint
+bunx tsc --noEmit
+bun test tests
+bun run build
+```
+
+**Ticket lab** — This is the last step of the frontend workflow.
+
+```sh
+cd training/ticket-lab
+bun install --frozen-lockfile
+bun run build
+bun run build:api
+```
+
+**Backend** — Start Docker first. On Windows, use `mvnw.cmd` in place of `./mvnw`.
+
+```sh
+cd backend
+./mvnw --batch-mode --no-transfer-progress -DfailIfNoTests=true clean verify
+```
+
+`clean` removes previous build output. `verify` runs the Maven build through
+testing, packaging and verification. The build also fails if Maven finds no
+tests. Look in `backend/target/` for the JAR and `backend/target/surefire-reports/`
+for individual test results.
+
+### Investigate a failed check
+
+1. Click a badge for a `main` run or open **Checks** on your pull request.
+   Match the commit ID to the change you want to inspect.
+2. Open the **checks** job and expand the first failed step. Look above the
+   exit code for the command, file name or test that failed.
+3. Reproduce the failure locally. For example, if `bunx tsc --noEmit` reports
+   an incorrect prop type, start in `frontend/` and run that command again.
+   A failure during checkout happens before any application tests run.
+4. Fix the cause, rerun the relevant block and push the correction to your
+   branch. Check the new run for that commit.

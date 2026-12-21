@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          # Fetch branch refs because a direct shallow fetch by SHA can fail.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22

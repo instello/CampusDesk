@@ -8,7 +8,7 @@ track and resolve them, and administrators manage request categories. Campus
 representatives can request a workspace for their institution, and platform
 administrators review those requests.
 
-[Getting started](#getting-started) · [How GitHub Actions works](#how-github-actions-works) · [Frontend course](frontend/docs/course/README.md)
+[Getting started](#getting-started) · [How GitHub Actions works](#how-github-actions-works) · [Feature specifications](docs/specifications/README.md) · [Frontend course](frontend/docs/course/README.md)
 
 ## Getting started
 
@@ -96,9 +96,9 @@ for mail delivery errors.
    the request list, open the new request, and approve it.
 4. In Mailpit, open the approval email addressed to `rep@example.edu` and
    follow the workspace link.
-5. Request a new sign-in code for the representative email and retrieve it
-   from Mailpit. The workspace requires a separate sign-in from campus setup.
-   After verification, you can access the workspace as its first campus admin.
+5. Open the workspace with the representative account. An active session
+   continues directly. If signed out, verify the representative email through
+   Mailpit to access the workspace as its first campus admin.
 
 ### Stop the local services
 

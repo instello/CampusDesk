@@ -2,6 +2,17 @@
 
 Twelve chapters fit into eight teaching sessions. Open a chapter directly to project it in class or study it independently. Examples come from the CampusDesk frontend and its isolated [ticket lab](../../../training/ticket-lab/README.md). Follow the source link beside a block to read its surrounding code. Fragments may start inside a function or JSX element.
 
+## Study the requirements
+
+Open the [feature specifications](../../../docs/specifications/README.md) before each session. Pick one acceptance criterion, predict the result, then compare it with the linked code and test.
+
+| Sessions | Read before class |
+| --- | --- |
+| 1–2 | [Shared sign-in](../../../docs/specifications/01-authentication.md) and [campus setup](../../../docs/specifications/02-campus-setup.md) |
+| 3–4 | [Ticket updates](../../../docs/specifications/05-tickets.md) and [API errors](../../../docs/specifications/06-api-errors.md) |
+| 5–6 | [Student access](../../../docs/specifications/04-student-access.md) and [session routing](../../../docs/specifications/01-authentication.md) |
+| 7–8 | [Field validation](../../../docs/specifications/06-api-errors.md) and the [ticket resolution exercise](../../../docs/specifications/README.md#classroom-exercise) |
+
 ## Session plan
 
 | Session | Chapters in teaching order | Demonstration |

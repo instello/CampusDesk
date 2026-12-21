@@ -1,0 +1,27 @@
+name: CampusDesk backend
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Run backend tests and package the Spring Boot JAR
+        working-directory: backend
+        run: ./mvnw --batch-mode --no-transfer-progress -DfailIfNoTests=true clean verify

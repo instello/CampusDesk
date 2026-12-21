@@ -24,8 +24,21 @@ docker compose up -d --wait
 ```
 
 In IntelliJ, open `backend/pom.xml` as a Maven project, set the project SDK to
-JDK 25, and run `BackendApplication`. With PostgreSQL running, use
-`./mvnw test` to run the backend tests.
+JDK 25, and run `BackendApplication`.
+
+## Tests and continuous integration
+
+The [backend workflow](../.github/workflows/backend.yml) runs on pull requests
+and pushes to `main`. To reproduce it, start Docker and run this command from
+`backend` with JDK 25. Testcontainers starts isolated PostgreSQL and Redis
+instances for integration tests.
+
+```sh
+./mvnw --batch-mode --no-transfer-progress -DfailIfNoTests=true clean verify
+```
+
+Maven runs the tests and packages the executable Spring Boot JAR in `target/`.
+Use `./mvnw test` to run the tests without packaging.
 
 To run just the Redis integration tests, use
 `./mvnw -Dtest=AuthStoreTest test`. Testcontainers starts an isolated

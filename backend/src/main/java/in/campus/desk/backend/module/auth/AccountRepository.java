@@ -18,6 +18,14 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Account> findLockedByEmailAddressAndEmailVerifiedAtIsNotNull(String emailAddress);
 
+    @Modifying
+    @Query(value = """
+            INSERT INTO accounts (id, email_address, created_at, updated_at, active, version)
+            VALUES (gen_random_uuid(), :email, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, true, 0)
+            ON CONFLICT (email_address) DO NOTHING
+            """, nativeQuery = true)
+    void ensureAccount(String email);
+
     @Transactional
     @Modifying
     @Query(value = """

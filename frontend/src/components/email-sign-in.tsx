@@ -3,7 +3,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { ArrowRight, LoaderCircle, MailCheck, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { requestCode, verify } from "@/api/generated/platform";
 import { Button } from "@/components/ui/button";
@@ -136,12 +136,18 @@ function CodeForm({
   onChangeEmail: () => void;
 }) {
   const [error, setError] = useState("");
+  const codeInput = useRef<HTMLInputElement>(null);
   const [resent, setResent] = useState(false);
   const resend = useMutation({ mutationFn: requestCodeForEmail });
   const check = useMutation({
     mutationFn: (code: string) => verify({ email, code }),
   });
   const busy = resend.isPending || check.isPending || check.isSuccess;
+
+  // Focus after mounting the code step or completing a resend.
+  useEffect(() => {
+    if (!resend.isPending) codeInput.current?.focus();
+  }, [resend.isPending]);
 
   const form = useForm({
     defaultValues: { code: "" },
@@ -201,6 +207,7 @@ function CodeForm({
               <Field data-invalid={invalid}>
                 <FieldLabel htmlFor={field.name}>Verification code</FieldLabel>
                 <InputOTP
+                  ref={codeInput}
                   id={field.name}
                   name={field.name}
                   maxLength={6}

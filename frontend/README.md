@@ -1,5 +1,7 @@
 # CampusDesk frontend
 
+[Start the eight-session React course](docs/course/README.md) for 12 chapter guides with CampusDesk source excerpts, student exercises and expandable trainer notes.
+
 ## Run locally
 
 Start the [backend and local services](../backend/README.md) first. From the repository root, run the following commands.
@@ -136,6 +138,8 @@ Next.js proxies `/api/csrf`, `/api/platform/*`, `/api/campus-access/*`, `/api/au
 Run `bun run api:generate` with Spring running. Orval reads operations and shared error schemas from `http://127.0.0.1:8080/v3/api-docs`. Set `OPENAPI_URL` to override the schema location. Commit the generated TanStack Query client in `src/api/generated` with any contract changes. Keep transport changes in `src/api/request.ts`.
 
 ### Server-side navigation checks
+
+[Next.js Proxy](src/proxy.ts) redirects a protected page GET to sign-in if the session cookie is absent. An existing cookie still needs validation by Spring. Run `bun test tests/proxy.test.ts` to exercise the early redirects.
 
 - Make session and data-dependent navigation decisions in server pages before rendering protected UI. Use Next.js `redirect()` for redirects.
 - Import reads for guards from `src/api/generated/server.ts`. Add the required operation IDs to the server target in `orval.config.ts` and run `bun run api:generate` to regenerate both clients.

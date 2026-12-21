@@ -1,0 +1,24 @@
+{
+	"name": "campusdesk-ticket-lab",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"api": "next dev --hostname 127.0.0.1 --port 3100",
+		"build": "vite build",
+		"build:api": "next build",
+		"check": "bun check.ts"
+	},
+	"dependencies": {
+		"@tanstack/react-query": "5.108.7",
+		"next": "16.5.1",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"react-hook-form": "^7",
+		"react-router": "^7",
+		"zustand": "^5"
+	},
+	"devDependencies": {
+		"vite": "^7"
+	}
+}

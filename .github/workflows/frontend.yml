@@ -1,0 +1,38 @@
+name: CampusDesk frontend
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Check and build the frontend
+        working-directory: frontend
+        run: |
+          bun install --frozen-lockfile
+          bun run lint
+          bunx tsc --noEmit
+          bun test tests
+          bun run build
+      - name: Build the classroom board and its Next.js API
+        working-directory: training/ticket-lab
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          bun run build:api

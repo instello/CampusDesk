@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { ItemStatus } from "@/api/generated/models";
 import { useListReviews } from "@/api/generated/platform";
+import { ApiError } from "@/api/request";
 import { RequestStatus, statuses } from "@/components/request-status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,14 @@ export default function Dashboard({ email }: { email: string }) {
   const [filter, setFilter] = useState<ItemStatus | "ALL">("ALL");
   const [query, setQuery] = useState("");
   const queue = useListReviews(undefined, {
-    query: { retry: false, refetchInterval: 30000, gcTime: 0 },
+    query: {
+      retry: false,
+      refetchInterval: 30000,
+      gcTime: 0,
+      // Keep expected access failures inline. Escalate initial server outages.
+      throwOnError: (error, query) =>
+        !query.state.data && error instanceof ApiError && error.status >= 500,
+    },
   });
   const rows = queue.data?.items ?? [];
   const visible = rows.filter(

@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import {
   ArrowBigUp,
   CheckCircle2,
@@ -14,10 +9,10 @@ import {
   Plus,
   Ticket,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import type { ListTicketsStatus, TicketItem } from "@/api/generated/models";
+import dynamic from "next/dynamic";
+import { useReducer } from "react";
+import type { SubmitTicket, TicketItem } from "@/api/generated/models";
 import {
-  getListTicketsUrl,
   getTicket,
   listTickets,
   resolveTicket,
@@ -25,6 +20,7 @@ import {
   submitTicket,
 } from "@/api/generated/platform";
 import { ApiError } from "@/api/request";
+import { previewVote, ticketFilters, ticketReducer } from "./ticket-state";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -33,8 +29,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./ui/dialog";
-import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
+import { useTicketEvents } from "./use-ticket-events";
+
+const NewTicketForm = dynamic(() => import("./new-ticket-form"), {
+  loading: () => <output>Loading ticket form…</output>,
+});
 
 function message(error: unknown) {
   if (error instanceof ApiError) {
@@ -85,23 +85,11 @@ export function Tickets({
   campus: string;
   admin?: boolean;
 }) {
-  const client = useQueryClient();
-  const [status, setStatus] = useState<ListTicketsStatus>();
-  const [mine, setMine] = useState(false);
-  const [selected, setSelected] = useState<string>();
+  const [view, dispatch] = useReducer(ticketReducer, { mine: false });
+  const { status, mine, selected } = view;
   const creating = selected === "new";
   const key = ["tickets", campus];
-  useEffect(() => {
-    if (typeof EventSource === "undefined") return;
-    const stream = new EventSource(`${getListTicketsUrl(campus)}/events`);
-    const refreshTickets = () => {
-      void client.invalidateQueries({ queryKey: ["tickets", campus] });
-    };
-    // Catch changes between the initial read and subscription, and during reconnects.
-    stream.onopen = refreshTickets;
-    stream.onmessage = refreshTickets;
-    return () => stream.close();
-  }, [campus, client]);
+  const refresh = useTicketEvents(campus);
 
   const feed = useInfiniteQuery({
     queryKey: [...key, "feed", status, mine],
@@ -109,7 +97,7 @@ export function Tickets({
     queryFn: ({ pageParam, signal }) =>
       listTickets(
         campus,
-        { status, view: mine ? "MINE" : "ALL", cursor: pageParam },
+        { ...ticketFilters(view), cursor: pageParam },
         { signal },
       ),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
@@ -126,13 +114,11 @@ export function Tickets({
     refetchInterval: (query) =>
       query.state.data?.status === "OPEN" ? 5000 : false,
   });
-  const refresh = () => client.invalidateQueries({ queryKey: key });
+
   const create = useMutation({
-    mutationFn: (data: { subject: string; description: string }) =>
-      submitTicket(campus, data),
+    mutationFn: (data: SubmitTicket) => submitTicket(campus, data),
     onSuccess: (ticket) => {
-      setStatus(undefined);
-      setSelected(ticket.id);
+      dispatch({ type: "created", id: ticket.id });
       return refresh();
     },
   });
@@ -154,7 +140,11 @@ export function Tickets({
   const busy = create.isPending || resolve.isPending || vote.isPending;
   const items = feed.data?.pages.flatMap((page) => page.items ?? []) ?? [];
   const ticket = detail.isError ? undefined : detail.data;
-  function votes(item: TicketItem) {
+  function votes(saved: TicketItem) {
+    const item = previewVote(
+      saved,
+      vote.isPending ? vote.variables : undefined,
+    );
     const content = (
       <>
         <ArrowBigUp
@@ -179,7 +169,7 @@ export function Tickets({
         aria-label={`Upvote ${item.subject}, ${item.upvoteCount} votes`}
         disabled={busy}
         className="min-w-14"
-        onClick={() => vote.mutate(item)}
+        onClick={() => vote.mutate(saved)}
       >
         {content}
       </Button>
@@ -190,7 +180,7 @@ export function Tickets({
     create.reset();
     resolve.reset();
     vote.reset();
-    setSelected(id);
+    dispatch({ type: "open", id });
   }
   return (
     <section className="space-y-5 wrap-anywhere">
@@ -212,7 +202,7 @@ export function Tickets({
                 size="sm"
                 variant={status === value ? "secondary" : "ghost"}
                 aria-pressed={status === value}
-                onClick={() => setStatus(value)}
+                onClick={() => dispatch({ type: "filter", status: value })}
               >
                 {value === "OPEN" ? "Open" : value ? "Resolved" : "All"}
               </Button>
@@ -224,7 +214,9 @@ export function Tickets({
                 type="checkbox"
                 className="size-4 accent-primary"
                 checked={mine}
-                onChange={(e) => setMine(e.target.checked)}
+                onChange={(e) =>
+                  dispatch({ type: "mine", checked: e.target.checked })
+                }
               />
               My tickets
             </label>
@@ -315,48 +307,11 @@ export function Tickets({
             </DialogDescription>
           </DialogHeader>
           {creating ? (
-            <form
-              className="grid gap-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const data = new FormData(e.currentTarget);
-                if (!busy)
-                  create.mutate({
-                    subject: String(data.get("subject")),
-                    description: String(data.get("description")),
-                  });
-              }}
-            >
-              <label
-                htmlFor="ticket-subject"
-                className="grid gap-2 text-sm font-medium"
-              >
-                Subject
-                <Input
-                  id="ticket-subject"
-                  name="subject"
-                  required
-                  disabled={busy}
-                />
-              </label>
-              <label
-                htmlFor="ticket-description"
-                className="grid gap-2 text-sm font-medium"
-              >
-                Description
-                <Textarea
-                  id="ticket-description"
-                  name="description"
-                  className="min-h-28"
-                  required
-                  disabled={busy}
-                />
-              </label>
-              {create.isError && <p role="alert">{message(create.error)}</p>}
-              <Button type="submit" disabled={busy}>
-                Submit ticket
-              </Button>
-            </form>
+            <NewTicketForm
+              busy={busy}
+              error={create.isError ? message(create.error) : undefined}
+              onCreate={create.mutate}
+            />
           ) : detail.isError ? (
             <p role="alert">{message(detail.error)}</p>
           ) : !ticket ? (

@@ -3,7 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-export const metadata = { title: "CampusDesk | Campus support" };
+export const metadata = {
+  title: "CampusDesk | Campus support",
+  description:
+    "Report campus issues, track progress and find help with CampusDesk.",
+  robots: { index: true, follow: true },
+};
 export default function Home() {
   return (
     <div className="mx-auto max-w-7xl px-5 sm:px-10">

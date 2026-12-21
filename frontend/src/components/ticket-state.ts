@@ -4,16 +4,26 @@ import type {
   TicketItem,
 } from "@/api/generated/models";
 
+export type TicketDialog =
+  | { kind: "closed" }
+  | { kind: "create" }
+  | { kind: "detail"; id: string };
+
 export type TicketView = {
   status?: ListTicketsStatus;
   mine: boolean;
-  selected?: string;
+  dialog: TicketDialog;
+};
+
+export const initialTicketView: TicketView = {
+  mine: false,
+  dialog: { kind: "closed" },
 };
 
 type Action =
   | { type: "filter"; status?: ListTicketsStatus }
   | { type: "mine"; checked: boolean }
-  | { type: "open"; id?: string }
+  | { type: "dialog"; dialog: TicketDialog }
   | { type: "created"; id?: string };
 
 export function ticketReducer(state: TicketView, action: Action): TicketView {
@@ -22,11 +32,17 @@ export function ticketReducer(state: TicketView, action: Action): TicketView {
       return { ...state, status: action.status };
     case "mine":
       return { ...state, mine: action.checked };
-    case "open":
-      return { ...state, selected: action.id };
+    case "dialog":
+      return { ...state, dialog: action.dialog };
     case "created":
       // A new ticket must be visible even if we were viewing resolved tickets.
-      return { ...state, status: undefined, selected: action.id };
+      return {
+        ...state,
+        status: undefined,
+        dialog: action.id
+          ? { kind: "detail", id: action.id }
+          : { kind: "closed" },
+      };
   }
 }
 

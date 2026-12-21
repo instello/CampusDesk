@@ -56,6 +56,34 @@ class TicketControllerTest extends CampusApiTest {
     }
 
     @Test
+    void studentTracksAnOpenTicketThroughResolution() throws Exception {
+        String id = submit(reader, "  Projector  ");
+        String detail = path + "/" + id;
+        mvc.perform(get(detail).cookie(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subject").value("Projector"))
+                .andExpect(jsonPath("$.description").value("Details"))
+                .andExpect(jsonPath("$.status").value("OPEN"))
+                .andExpect(jsonPath("$.resolution").doesNotExist());
+
+        mvc.perform(write(post(detail + "/resolve"), admin, Map.of("summary", "  Replaced cable  ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RESOLVED"))
+                .andExpect(jsonPath("$.resolution.summary").value("Replaced cable"));
+        mvc.perform(write(post(detail + "/resolve"), admin, Map.of("summary", "Second attempt")))
+                .andExpect(status().isConflict());
+
+        mvc.perform(get(detail).cookie(reader))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resolution.summary").value("Replaced cable"))
+                .andExpect(jsonPath("$.resolution.resolvedBy.role").value("CAMPUS_ADMIN"))
+                .andExpect(jsonPath("$.resolution.resolvedAt").exists());
+        mvc.perform(get(path + "?view=MINE&status=RESOLVED").cookie(reader))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(id));
+    }
+
+    @Test
     void notificationsAreCampusScopedAndContainNoTicketData() throws Exception {
         mvc.perform(get(path + "/events")).andExpect(status().isUnauthorized());
         mvc.perform(get(path + "/events").cookie(login("outside-" + owner))).andExpect(status().isForbidden());

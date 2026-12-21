@@ -13,6 +13,14 @@ Open the [feature specifications](../../../docs/specifications/README.md) before
 | 5–6 | [Student access](../../../docs/specifications/04-student-access.md) and [session routing](../../../docs/specifications/01-authentication.md) |
 | 7–8 | [Field validation](../../../docs/specifications/06-api-errors.md) and the [ticket resolution exercise](../../../docs/specifications/README.md#classroom-exercise) |
 
+## Follow a feature across screens
+
+| Walkthrough | Question for the class |
+| --- | --- |
+| [Campus review](flow-campus-review.md) | Why does a reply return to review instead of approving the campus? |
+| [Student access](flow-student-access.md) | Why does a successful change sometimes move the list to another page? |
+| [Ticket creation and resolution](flow-tickets.md) | How does the student see the resolution, and what if two admins submit at once? |
+
 ## Session plan
 
 | Session | Chapters in teaching order | Demonstration |

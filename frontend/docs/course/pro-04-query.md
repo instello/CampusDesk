@@ -4,7 +4,7 @@
 
 **Goal** — Explain why the right tickets appear after a filter, vote or update. Demonstrate one failure and recovery. Use local test data.
 
-[Source · `src/components/tickets.tsx` · lines 94–107](../../src/components/tickets.tsx#L94-L107)
+[Source · `src/components/tickets.tsx` · lines 106–119](../../src/components/tickets.tsx#L106-L119)
 
 ```tsx
   const feed = useInfiniteQuery({
@@ -25,13 +25,14 @@
 
 The feed requests a page at a time. Compare its key and refresh interval with the selected ticket below.
 
-[Source · `src/components/tickets.tsx` · lines 108–116](../../src/components/tickets.tsx#L108-L116)
+[Source · `src/components/tickets.tsx` · lines 120–129](../../src/components/tickets.tsx#L120-L129)
 
 ```tsx
   const detail = useQuery({
     queryKey: [...key, "detail", selected],
-    enabled: !!selected && !creating,
-    queryFn: ({ signal }) => getTicket(campus, selected ?? "", { signal }),
+    queryFn: selected
+      ? ({ signal }) => getTicket(campus, selected, { signal })
+      : skipToken,
     retry: false,
     gcTime: 0,
     refetchInterval: (query) =>
@@ -50,10 +51,10 @@ Open [tickets.tsx](../../src/components/tickets.tsx) beside the browser. Search 
 | 4.3 Error boundaries | Compare local detail errors with the platform queue below. Which errors should leave the current screen in place? |
 | 4.4 Optimistic updates | Trace the pending vote through previewVote and watch what happens on rejection. |
 | 4.5 Parallel queries | With a ticket open, the list and known ticket detail can refresh independently. For a variable number of independent requests, consider `useQueries` instead of calling hooks inside a loop. |
-| 4.6 Dependent queries | Find `enabled`. With no selection or while creating a ticket, there is no detail request. A selected ID enables the request. Open details refresh every five seconds while status is OPEN. |
+| 4.6 Dependent queries | Find `skipToken`. With no selection or while creating a ticket, there is no detail request. A selected ID enables the request. Open details refresh every five seconds while status is OPEN. |
 | 4.7 Invalidation | The prefix `["tickets", campus]` matches that campus's feed and detail keys. Mutations and EventSource messages can trigger refreshes. The effect closes the stream on cleanup. |
 
-[Source · `src/components/tickets.tsx` · lines 125–131](../../src/components/tickets.tsx#L125-L131)
+[Source · `src/components/tickets.tsx` · lines 138–144](../../src/components/tickets.tsx#L138-L144)
 
 ```tsx
   const vote = useMutation({
@@ -67,7 +68,7 @@ Open [tickets.tsx](../../src/components/tickets.tsx) beside the browser. Search 
 
 ### Predict the displayed vote count
 
-[Source · `src/components/tickets.tsx` · lines 143–147](../../src/components/tickets.tsx#L143-L147)
+[Source · `src/components/tickets.tsx` · lines 156–160](../../src/components/tickets.tsx#L156-L160)
 
 ```tsx
   function votes(saved: TicketItem) {
@@ -77,7 +78,7 @@ Open [tickets.tsx](../../src/components/tickets.tsx) beside the browser. Search 
     );
 ```
 
-[Source · `src/components/ticket-state.ts` · lines 35–46](../../src/components/ticket-state.ts#L35-L46)
+[Source · `src/components/ticket-state.ts` · lines 51–62](../../src/components/ticket-state.ts#L51-L62)
 
 ```ts
 // Overlay the intended vote on the latest server data. A stream refresh can
@@ -94,7 +95,7 @@ export function previewVote(item: TicketItem, pending?: Vote): TicketItem {
 }
 ```
 
-The list and detail panel both use this preview. While the request is pending, the UI shows the intended vote over the latest result. If a stream update already contains the new vote, the guard prevents a double increment. A failed mutation removes the preview and reveals the latest server count. The cache itself stays untouched.
+The list and detail panel both use this preview. While the request is pending, the UI shows the intended vote over the latest result. If a fresh read already contains the new vote, the guard prevents a double increment. A failed mutation removes the preview and reveals the latest server count. The cache itself stays untouched.
 
 ### Compare failure handling
 
@@ -142,7 +143,7 @@ Open React Query in [the ticket lab](../../../training/ticket-lab/README.md). Th
 
 ## Try it yourself
 
-In two local browser tabs, open the same campus. Change a vote on a sample ticket in one tab. Observe the other tab and inspect the event stream and follow-up reads. If no event arrives, distinguish reconnect and periodic refresh from a live message. Without a backend, trace the same event on paper using the two columns.
+Open the same campus in two local tabs. Submit a sample ticket in one and look for a `refresh` event followed by a GET in the other. Then change a vote. Voting refreshes the current tab directly. Another tab can pick up the count on a later read, including a poll or reconnect. See the [full ticket walkthrough](flow-tickets.md).
 
 **Failure drill** — Run `bun test tests/ticket-state.test.ts` in frontend. Explain the rejected-vote and live-update cases. Find the busy flag that disables another vote while the first is pending.
 

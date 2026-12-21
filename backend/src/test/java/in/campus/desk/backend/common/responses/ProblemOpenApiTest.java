@@ -29,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class ProblemOpenApiTest {
     @MockitoBean private in.campus.desk.backend.module.ticket.TicketService tickets;
+    @MockitoBean private in.campus.desk.backend.module.ticket.TicketRepository ticketRepository;
     @MockitoBean
     private StudentService studentService;
 

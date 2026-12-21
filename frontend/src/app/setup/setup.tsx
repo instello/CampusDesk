@@ -31,8 +31,13 @@ function isSignedOut(error: unknown) {
   return error instanceof ApiError && error.status === 401;
 }
 
-const steps = ["Verify work email", "Campus details", "Request status"];
-function Progress({ step }: { step: number }) {
+const steps = [
+  "Verify work email",
+  "Campus details",
+  "Request status",
+] as const;
+function Progress({ current }: { current: (typeof steps)[number] }) {
+  const step = steps.indexOf(current);
   return (
     <aside className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-linear-to-br from-primary/5 via-primary/10 to-primary/20 lg:min-h-[570px]">
       <div className="p-6 sm:p-10 lg:p-12">
@@ -233,18 +238,20 @@ export default function Setup({ email }: { email: string }) {
         query.state.data?.items?.length ? 30000 : false,
     },
   });
-  const submit = useSubmit(),
-    reply = useReplyToClarification();
+  const submit = useSubmit();
+  const reply = useReplyToClarification();
   const [message, setMessage] = useState("");
   if (isSignedOut(list.error)) redirect(signInUrl("/setup"));
-  const active = !!list.data && !list.isError;
+  // The progress indicator tracks the screen, not the review decision.
   const item = list.data?.items?.[0];
+  let currentStep: (typeof steps)[number] = "Verify work email";
+  if (list.isSuccess) currentStep = item ? "Request status" : "Campus details";
   const busy = submit.isPending || reply.isPending;
   const refresh = async () => {
     setMessage("");
     await list.refetch();
   };
-  function failed(error: unknown) {
+  function failed(error: unknown, action: "submit" | "reply") {
     if (error instanceof ApiError) {
       if (error.status === 401) {
         window.location.replace(signInUrl("/setup"));
@@ -256,7 +263,9 @@ export default function Setup({ email }: { email: string }) {
       }
       if (error.status === 400) {
         setMessage(
-          "Check the fields and enter a full website address, including https://.",
+          action === "reply"
+            ? "Check your reply and try again."
+            : "Check the fields and enter a full website address, including https://.",
         );
         return;
       }
@@ -276,9 +285,19 @@ export default function Setup({ email }: { email: string }) {
           campusLocation: value("campusLocation"),
         },
       },
-      { onSuccess: refresh, onError: failed },
+      { onSuccess: refresh, onError: (error) => failed(error, "submit") },
     );
   }
+
+  function sendReply(value: string) {
+    if (!item?.id) return;
+    setMessage("");
+    reply.mutate(
+      { request: item.id, data: { reply: value } },
+      { onSuccess: refresh, onError: (error) => failed(error, "reply") },
+    );
+  }
+
   return (
     <div className="min-h-dvh">
       <header className="mx-auto max-w-6xl px-5 flex items-center gap-3 h-20">
@@ -295,7 +314,7 @@ export default function Setup({ email }: { email: string }) {
         <AccountMenu email={email} status={item?.status} />
       </header>
       <main className="mx-auto px-5 max-w-6xl py-4 lg:py-12 grid items-stretch lg:grid-cols-[.93fr_1fr] gap-8 lg:gap-16">
-        <Progress step={active ? (item ? 2 : 1) : 0} />
+        <Progress current={currentStep} />
         <div className="min-w-0 flex items-center justify-center pb-8 lg:pb-0">
           <div className="w-full mx-auto max-w-md">
             {list.isPending ? (
@@ -317,15 +336,7 @@ export default function Setup({ email }: { email: string }) {
                 item={item}
                 busy={busy || list.isFetching}
                 refresh={refresh}
-                send={(value) => {
-                  if (item.id) {
-                    setMessage("");
-                    reply.mutate(
-                      { request: item.id, data: { reply: value } },
-                      { onSuccess: refresh, onError: failed },
-                    );
-                  }
-                }}
+                send={sendReply}
               />
             ) : (
               <Details send={apply} busy={busy} />

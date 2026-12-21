@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  initialTicketView,
   previewVote,
   ticketFilters,
   ticketReducer,
@@ -7,16 +8,35 @@ import {
 
 test("creating a ticket clears the status filter and preserves My tickets", () => {
   const view = ticketReducer(
-    { mine: true },
+    { ...initialTicketView, mine: true },
     { type: "filter", status: "RESOLVED" },
   );
-  const create = ticketReducer(view, { type: "open", id: "new" });
-  expect(ticketReducer(create, { type: "open" })).toEqual(view);
-  const created = ticketReducer(create, { type: "created", id: "123" });
-  expect(created).toEqual({ mine: true, selected: "123" });
+  const create = ticketReducer(view, {
+    type: "dialog",
+    dialog: { kind: "create" },
+  });
   expect(
-    ticketReducer(created, { type: "mine", checked: false }).selected,
-  ).toBe("123");
+    ticketReducer(create, { type: "dialog", dialog: { kind: "closed" } }),
+  ).toEqual(view);
+  const created = ticketReducer(create, { type: "created", id: "123" });
+  expect(created).toEqual({
+    mine: true,
+    dialog: { kind: "detail", id: "123" },
+  });
+  expect(
+    ticketReducer(created, { type: "mine", checked: false }).dialog,
+  ).toEqual({ kind: "detail", id: "123" });
+});
+
+test("a missing response ID closes the form without selecting a ticket", () => {
+  const create = ticketReducer(initialTicketView, {
+    type: "dialog",
+    dialog: { kind: "create" },
+  });
+  expect(create.dialog).toEqual({ kind: "create" });
+  expect(ticketReducer(create, { type: "created" }).dialog).toEqual({
+    kind: "closed",
+  });
 });
 
 const ticket = { id: "123", upvoteCount: 3, upvotedByCurrentUser: false };
@@ -40,10 +60,14 @@ test("a live update never counts the same pending vote twice", () => {
 
 test("board filters omit dialog state and let each page supply its cursor", () => {
   expect(
-    ticketFilters({ mine: true, selected: "123", status: "OPEN" }),
+    ticketFilters({
+      mine: true,
+      dialog: { kind: "detail", id: "123" },
+      status: "OPEN",
+    }),
   ).toEqual({
     status: "OPEN",
     view: "MINE",
   });
-  expect(ticketFilters({ mine: false }).view).toBe("ALL");
+  expect(ticketFilters(initialTicketView).view).toBe("ALL");
 });

@@ -52,7 +52,7 @@ React Hook Form registers the subject, validates before calling save and exposes
 
 ### 5.3 Load the creation dialog on demand
 
-[Source · `src/components/tickets.tsx` · lines 35–37](../../src/components/tickets.tsx#L35-L37)
+[Source · `src/components/tickets.tsx` · lines 46–48](../../src/components/tickets.tsx#L46-L48)
 
 ```tsx
 const NewTicketForm = dynamic(() => import("./new-ticket-form"), {

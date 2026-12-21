@@ -6,7 +6,7 @@
 
 ## 7.1–7.2 Basic types, arrays and objects
 
-[Source · `src/components/students.tsx` · lines 51–57](../../src/components/students.tsx#L51-L57)
+[Source · `src/components/students.tsx` · lines 42–48](../../src/components/students.tsx#L42-L48)
 
 ```tsx
 const size = 10;
@@ -18,7 +18,7 @@ export function Students({ campus }: { campus: string }) {
   const [dialog, setDialog] = useState<"add" | StudentView>();
 ```
 
-The page size and page number are numbers. The campus slug is a string. A pending flag such as [the one in Students](../../src/components/students.tsx#L68) is a boolean. A pair of braces describes an object with named properties.
+The page size and page number are numbers. The campus slug is a string. A pending flag such as [the one in Students](../../src/components/students.tsx#L57) is a boolean. A pair of braces describes an object with named properties.
 
 [Source · `src/api/generated/models/ticketPage.ts` · lines 9–13](../../src/api/generated/models/ticketPage.ts#L9-L13)
 

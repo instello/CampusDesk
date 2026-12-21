@@ -24,23 +24,22 @@ The caller chooses T. For a code request the caller supplies CodeResponse. For a
 
 ## 2.2 Utility types
 
-[Source · `src/components/students.tsx` · lines 58–60](../../src/components/students.tsx#L58-L60)
+[Source · `src/components/student-form.ts` · lines 15–16](../../src/components/student-form.ts#L15-L16)
 
-```tsx
-  const [errors, setErrors] = useState<
-    Partial<Record<keyof z.infer<typeof schema>, string[]>>
-  >({});
+```ts
+type StudentField = keyof z.infer<typeof studentSchema>;
+export type StudentErrors = Partial<Record<StudentField, string[]>>;
 ```
 
 Read from the inside out. Zod infers the form structure. keyof extracts field names. Record maps each name to an array of strings. Partial lets the form report errors for only the fields that failed. As a design exercise, use Pick to describe a row containing just a ticket ID and subject, or Omit to describe a draft without an ID. Read the [actual model](../../src/api/generated/models/ticketItem.ts) before deciding which fields are optional.
 
-[Source · `src/components/ticket-state.ts` · lines 33–33](../../src/components/ticket-state.ts#L33-L33)
+[Source · `src/components/ticket-state.ts` · lines 49–49](../../src/components/ticket-state.ts#L49-L49)
 
 ```ts
 type Vote = Pick<TicketItem, "id" | "upvotedByCurrentUser">;
 ```
 
-[Source · `src/components/ticket-state.ts` · lines 48–54](../../src/components/ticket-state.ts#L48-L54)
+[Source · `src/components/ticket-state.ts` · lines 64–70](../../src/components/ticket-state.ts#L64-L70)
 
 ```ts
 // The query chooses a cursor for each page. Filters stay the same across pages.
@@ -52,7 +51,7 @@ export function ticketFilters({
 }
 ```
 
-Pick limits the vote input to two fields. Omit keeps the cursor out of the shared filters. Find [the query function](../../src/components/tickets.tsx#L94-L103) that adds the current page cursor back to the request.
+Pick limits the vote input to two fields. Omit keeps the cursor out of the shared filters. Find [the query function](../../src/components/tickets.tsx#L106-L115) that adds the current page cursor back to the request.
 
 ## 2.3 Narrowing and type guards
 
@@ -87,7 +86,7 @@ The name field is the discriminator. Both variants carry an address. By comparis
 
 ## 2.6–2.8 Typed hooks and composition
 
-[Source · `src/components/students.tsx` · lines 61–69](../../src/components/students.tsx#L61-L69)
+[Source · `src/components/students.tsx` · lines 50–58](../../src/components/students.tsx#L50-L58)
 
 ```tsx
   const list = useListStudents(

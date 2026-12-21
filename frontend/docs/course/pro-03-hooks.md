@@ -55,23 +55,24 @@ useCallback keeps refresh stable while the query client and campus stay the same
 
 ## 3.3 Follow a reducer transition
 
-[Source · `src/components/tickets.tsx` · lines 88–92](../../src/components/tickets.tsx#L88-L92)
+[Source · `src/components/tickets.tsx` · lines 99–104](../../src/components/tickets.tsx#L99-L104)
 
 ```tsx
-  const [view, dispatch] = useReducer(ticketReducer, { mine: false });
-  const { status, mine, selected } = view;
-  const creating = selected === "new";
+  const [view, dispatch] = useReducer(ticketReducer, initialTicketView);
+  const { status, mine, dialog } = view;
+  const creating = dialog.kind === "create";
+  const selected = dialog.kind === "detail" ? dialog.id : undefined;
   const key = ["tickets", campus];
   const refresh = useTicketEvents(campus);
 ```
 
-[Source · `src/components/ticket-state.ts` · lines 13–31](../../src/components/ticket-state.ts#L13-L31)
+[Source · `src/components/ticket-state.ts` · lines 23–47](../../src/components/ticket-state.ts#L23-L47)
 
 ```ts
 type Action =
   | { type: "filter"; status?: ListTicketsStatus }
   | { type: "mine"; checked: boolean }
-  | { type: "open"; id?: string }
+  | { type: "dialog"; dialog: TicketDialog }
   | { type: "created"; id?: string };
 
 export function ticketReducer(state: TicketView, action: Action): TicketView {
@@ -80,16 +81,22 @@ export function ticketReducer(state: TicketView, action: Action): TicketView {
       return { ...state, status: action.status };
     case "mine":
       return { ...state, mine: action.checked };
-    case "open":
-      return { ...state, selected: action.id };
+    case "dialog":
+      return { ...state, dialog: action.dialog };
     case "created":
       // A new ticket must be visible even if we were viewing resolved tickets.
-      return { ...state, status: undefined, selected: action.id };
+      return {
+        ...state,
+        status: undefined,
+        dialog: action.id
+          ? { kind: "detail", id: action.id }
+          : { kind: "closed" },
+      };
   }
 }
 ```
 
-The reducer receives the previous view and an action. Start on Resolved with My tickets checked. Opening the new ticket form changes selected. Cancelling preserves the filter. Successful creation selects the returned ID and clears the status filter so the new ticket can appear. The network call stays in [the mutation](../../src/components/tickets.tsx#L118-L124).
+The reducer receives the previous view and an action. Start on Resolved with My tickets checked. Opening the new ticket form sets `dialog.kind` to `create`. Cancelling preserves the filter. Successful creation selects the returned ID and clears the status filter so the new ticket can appear. The network call stays in [the mutation](../../src/components/tickets.tsx#L131-L137).
 
 ## 3.4 Trace a custom hook
 

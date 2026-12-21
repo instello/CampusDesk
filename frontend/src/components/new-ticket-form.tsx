@@ -1,3 +1,4 @@
+import type { SubmitEvent } from "react";
 import type { SubmitTicket } from "@/api/generated/models";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -10,19 +11,19 @@ type Props = {
 };
 
 export default function NewTicketForm({ busy, error, onCreate }: Props) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+
+    const fields = new FormData(event.currentTarget);
+    onCreate({
+      subject: String(fields.get("subject") ?? ""),
+      description: String(fields.get("description") ?? ""),
+    });
+  }
+
   return (
-    <form
-      className="grid gap-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        if (!busy)
-          onCreate({
-            subject: String(data.get("subject")),
-            description: String(data.get("description")),
-          });
-      }}
-    >
+    <form className="grid gap-4" onSubmit={handleSubmit}>
       <label
         htmlFor="ticket-subject"
         className="grid gap-2 text-sm font-medium"

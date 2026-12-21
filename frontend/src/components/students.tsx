@@ -2,8 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, UsersRound } from "lucide-react";
-import { useState } from "react";
-import { z } from "zod";
+import { type SubmitEvent, useState } from "react";
 import type { ListStudentsStatus, StudentView } from "@/api/generated/models";
 import {
   getListStudentsQueryKey,
@@ -12,6 +11,13 @@ import {
   useListStudents,
 } from "@/api/generated/platform";
 import { ApiError } from "@/api/request";
+import {
+  pageAfterDeactivation,
+  type StudentErrors,
+  studentFieldErrors,
+  studentFields,
+  validateStudent,
+} from "./student-form";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -21,21 +27,6 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { Input } from "./ui/input";
-
-const schema = z.object({
-  fullName: z.string().trim().min(1, "Enter the student’s full name.").max(255),
-  usn: z.string().trim().min(1, "Enter the student’s USN.").max(255),
-  email: z
-    .string()
-    .trim()
-    .max(254)
-    .pipe(z.email("Enter a valid sign-in email.")),
-});
-const fields = [
-  ["fullName", "Full name"],
-  ["usn", "USN"],
-  ["email", "Email address"],
-] as const;
 
 function errorMessage(error: unknown) {
   if (error instanceof ApiError) {
@@ -55,9 +46,7 @@ export function Students({ campus }: { campus: string }) {
   const [page, setPage] = useState(0);
   const [status, setStatus] = useState<ListStudentsStatus>();
   const [dialog, setDialog] = useState<"add" | StudentView>();
-  const [errors, setErrors] = useState<
-    Partial<Record<keyof z.infer<typeof schema>, string[]>>
-  >({});
+  const [errors, setErrors] = useState<StudentErrors>({});
   const list = useListStudents(
     campus,
     { page, size, status },
@@ -75,11 +64,50 @@ export function Students({ campus }: { campus: string }) {
     deactivate.reset();
   }
 
-  function refresh() {
+  function closeAndRefreshList() {
     close();
+    // Omitting page and status marks all matching lists stale for this campus.
     void client.invalidateQueries({
       queryKey: getListStudentsQueryKey(campus),
     });
+  }
+
+  function addStudent(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    create.reset();
+    const result = validateStudent(new FormData(event.currentTarget));
+    if (result.errors) {
+      setErrors(result.errors);
+      return;
+    }
+    setErrors({});
+    create.mutate(
+      { campus, data: result.data },
+      {
+        onError: (error) => setErrors(studentFieldErrors(error)),
+        onSuccess: () => {
+          // A newly active student would be hidden by the Inactive filter.
+          setStatus(undefined);
+          setPage(0);
+          closeAndRefreshList();
+        },
+      },
+    );
+  }
+
+  function deactivateStudent(student: StudentView) {
+    if (!student.id || pending) return;
+    deactivate.mutate(
+      { campus, student: student.id, data: { active: false } },
+      {
+        onSuccess: () => {
+          const rowCount = list.data?.items?.length ?? 0;
+          setPage(pageAfterDeactivation(page, status, rowCount));
+          closeAndRefreshList();
+        },
+      },
+    );
   }
 
   return (
@@ -235,42 +263,7 @@ export function Students({ campus }: { campus: string }) {
       >
         <DialogContent showCloseButton={!pending}>
           {dialog === "add" ? (
-            <form
-              className="grid gap-4"
-              noValidate
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (pending) return;
-                create.reset();
-                const result = schema.safeParse(
-                  Object.fromEntries(new FormData(event.currentTarget)),
-                );
-                if (!result.success)
-                  return setErrors(z.flattenError(result.error).fieldErrors);
-                setErrors({});
-                create.mutate(
-                  { campus, data: result.data },
-                  {
-                    onError: (error) => {
-                      if (!(error instanceof ApiError)) return;
-                      const fieldErrors: typeof errors = {};
-                      for (const [name] of fields) {
-                        const violation = error.errors.find(
-                          (item) => item.target === name,
-                        );
-                        if (violation) fieldErrors[name] = [violation.message];
-                      }
-                      setErrors(fieldErrors);
-                    },
-                    onSuccess: () => {
-                      setStatus(undefined);
-                      setPage(0);
-                      refresh();
-                    },
-                  },
-                );
-              }}
-            >
+            <form className="grid gap-4" noValidate onSubmit={addStudent}>
               <DialogHeader>
                 <DialogTitle>Add student</DialogTitle>
                 <DialogDescription>
@@ -278,7 +271,7 @@ export function Students({ campus }: { campus: string }) {
                   as you save.
                 </DialogDescription>
               </DialogHeader>
-              {fields.map(([name, label]) => (
+              {studentFields.map(([name, label]) => (
                 <label htmlFor={name} key={name} className="grid gap-1.5">
                   {label}
                   <Input
@@ -330,23 +323,7 @@ export function Students({ campus }: { campus: string }) {
                   <Button
                     variant="destructive"
                     disabled={pending}
-                    onClick={() => {
-                      if (!dialog.id) return;
-                      deactivate.mutate(
-                        { campus, student: dialog.id, data: { active: false } },
-                        {
-                          onSuccess: () => {
-                            if (
-                              status === "ACTIVE" &&
-                              page &&
-                              list.data?.items?.length === 1
-                            )
-                              setPage(page - 1);
-                            refresh();
-                          },
-                        },
-                      );
-                    }}
+                    onClick={() => deactivateStudent(dialog)}
                   >
                     {pending ? "Deactivating…" : "Deactivate"}
                   </Button>

@@ -26,6 +26,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Console, displayDate, ReviewError } from "../../console";
+import { reviewDecision } from "../../review-decision";
 
 const actions = {
   APPROVE: {
@@ -67,18 +68,11 @@ function DecisionPanel({
   const busy = mutation.isPending;
   async function decide() {
     if (!action || busy) return;
-    const value = text.trim();
-    if (action !== "APPROVE" && !value) return;
+    const data = reviewDecision(action, text);
+    if (!data) return;
     setError("");
     try {
-      await mutation.mutateAsync({
-        request: id,
-        data: {
-          decision: action,
-          reason: action === "DECLINE" ? value : undefined,
-          question: action === "REQUEST_INFORMATION" ? value : undefined,
-        },
-      });
+      await mutation.mutateAsync({ request: id, data });
       setAction(null);
       await reload();
     } catch (err) {

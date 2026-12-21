@@ -1,6 +1,11 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import {
+  skipToken,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
 import {
   ArrowBigUp,
   CheckCircle2,
@@ -20,7 +25,14 @@ import {
   submitTicket,
 } from "@/api/generated/platform";
 import { ApiError } from "@/api/request";
-import { previewVote, ticketFilters, ticketReducer } from "./ticket-state";
+import { type ResolutionInput, ResolveTicketForm } from "./resolve-ticket-form";
+import {
+  initialTicketView,
+  previewVote,
+  type TicketDialog,
+  ticketFilters,
+  ticketReducer,
+} from "./ticket-state";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -29,7 +41,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./ui/dialog";
-import { Textarea } from "./ui/textarea";
 import { useTicketEvents } from "./use-ticket-events";
 
 const NewTicketForm = dynamic(() => import("./new-ticket-form"), {
@@ -85,9 +96,10 @@ export function Tickets({
   campus: string;
   admin?: boolean;
 }) {
-  const [view, dispatch] = useReducer(ticketReducer, { mine: false });
-  const { status, mine, selected } = view;
-  const creating = selected === "new";
+  const [view, dispatch] = useReducer(ticketReducer, initialTicketView);
+  const { status, mine, dialog } = view;
+  const creating = dialog.kind === "create";
+  const selected = dialog.kind === "detail" ? dialog.id : undefined;
   const key = ["tickets", campus];
   const refresh = useTicketEvents(campus);
 
@@ -107,8 +119,9 @@ export function Tickets({
   });
   const detail = useQuery({
     queryKey: [...key, "detail", selected],
-    enabled: !!selected && !creating,
-    queryFn: ({ signal }) => getTicket(campus, selected ?? "", { signal }),
+    queryFn: selected
+      ? ({ signal }) => getTicket(campus, selected, { signal })
+      : skipToken,
     retry: false,
     gcTime: 0,
     refetchInterval: (query) =>
@@ -130,8 +143,8 @@ export function Tickets({
     onSuccess: refresh,
   });
   const resolve = useMutation({
-    mutationFn: (summary: string) =>
-      resolveTicket(campus, selected ?? "", { summary }),
+    mutationFn: ({ ticketId, data }: ResolutionInput) =>
+      resolveTicket(campus, ticketId, data),
     onSuccess: refresh,
     onError: (error) => {
       if (error instanceof ApiError && error.status === 409) void refresh();
@@ -175,19 +188,19 @@ export function Tickets({
       </Button>
     );
   }
-  function open(id?: string) {
+  function changeDialog(dialog: TicketDialog) {
     if (busy) return;
     create.reset();
     resolve.reset();
     vote.reset();
-    dispatch({ type: "open", id });
+    dispatch({ type: "dialog", dialog });
   }
   return (
     <section className="space-y-5 wrap-anywhere">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-2xl font-semibold tracking-tight">Tickets</h2>
         {!admin && (
-          <Button size="lg" onClick={() => open("new")}>
+          <Button size="lg" onClick={() => changeDialog({ kind: "create" })}>
             <Plus />
             New ticket
           </Button>
@@ -255,7 +268,9 @@ export function Tickets({
                 {votes(item)}
                 <button
                   type="button"
-                  onClick={() => open(item.id)}
+                  onClick={() =>
+                    item.id && changeDialog({ kind: "detail", id: item.id })
+                  }
                   className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-4 text-left"
                 >
                   <span className="min-w-0 flex-1">
@@ -287,9 +302,9 @@ export function Tickets({
       </div>
       {vote.isError && !selected && <p role="alert">{message(vote.error)}</p>}
       <Dialog
-        open={!!selected}
+        open={dialog.kind !== "closed"}
         onOpenChange={(value) => {
-          if (!value) open();
+          if (!value) changeDialog({ kind: "closed" });
         }}
       >
         <DialogContent
@@ -339,33 +354,13 @@ export function Tickets({
                 </div>
               ) : (
                 admin &&
+                ticket.id &&
                 ticket.status === "OPEN" && (
-                  <form
-                    className="grid gap-4 border-t pt-4"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!busy)
-                        resolve.mutate(
-                          String(new FormData(e.currentTarget).get("summary")),
-                        );
-                    }}
-                  >
-                    <label
-                      htmlFor="ticket-summary"
-                      className="grid gap-2 text-sm font-medium"
-                    >
-                      Resolution summary
-                      <Textarea
-                        id="ticket-summary"
-                        name="summary"
-                        required
-                        disabled={busy}
-                      />
-                    </label>
-                    <Button type="submit" disabled={busy}>
-                      Resolve ticket
-                    </Button>
-                  </form>
+                  <ResolveTicketForm
+                    ticketId={ticket.id}
+                    busy={busy}
+                    onResolve={resolve.mutate}
+                  />
                 )
               )}
               {resolve.isError && <p role="alert">{message(resolve.error)}</p>}

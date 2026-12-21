@@ -73,6 +73,8 @@ increment its version instead. Deactivate individual memberships through
 
 ### Campus tickets
 
+[Trace one ticket from the React form through Spring and PostgreSQL to the student’s screen](../frontend/docs/course/flow-tickets.md).
+
 Use `/api/campuses/{campus}/tickets` with a campus ID or slug and the shared session cookie.
 
 - Students create tickets with POST using `subject` and `description`.

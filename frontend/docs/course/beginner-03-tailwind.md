@@ -52,13 +52,13 @@ These lines belong to the theme block. The primary token connects utilities such
       <header className="flex items-center gap-4 h-20 sm:h-24">
 ```
 
-[Source · `src/components/students.tsx` · lines 164–164](../../src/components/students.tsx#L164-L164)
+[Source · `src/components/students.tsx` · lines 192–192](../../src/components/students.tsx#L192-L192)
 
 ```tsx
                   className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 px-4 py-4 text-sm hover:bg-muted/40 md:grid-cols-[1.4fr_1fr_1.6fr_6rem_6rem] md:gap-4 md:px-6"
 ```
 
-The list starts with two columns. At md the row uses five columns with more space between them. At lg the [student initials](../../src/components/students.tsx#L169) become visible. Prefixes apply at that breakpoint and above unless another rule overrides them.
+The list starts with two columns. At md the row uses five columns with more space between them. At lg the [student initials](../../src/components/students.tsx#L197) become visible. Prefixes apply at that breakpoint and above unless another rule overrides them.
 
 ## Try it yourself
 

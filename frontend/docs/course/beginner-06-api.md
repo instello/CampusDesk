@@ -157,13 +157,14 @@ In the lab, open Home (GET), add Projector (POST), open the new row, resolve it 
 
 ## 6.3 React Query manages request state
 
-[Source · `src/components/tickets.tsx` · lines 108–124](../../src/components/tickets.tsx#L108-L124)
+[Source · `src/components/tickets.tsx` · lines 120–137](../../src/components/tickets.tsx#L120-L137)
 
 ```tsx
   const detail = useQuery({
     queryKey: [...key, "detail", selected],
-    enabled: !!selected && !creating,
-    queryFn: ({ signal }) => getTicket(campus, selected ?? "", { signal }),
+    queryFn: selected
+      ? ({ signal }) => getTicket(campus, selected, { signal })
+      : skipToken,
     retry: false,
     gcTime: 0,
     refetchInterval: (query) =>
